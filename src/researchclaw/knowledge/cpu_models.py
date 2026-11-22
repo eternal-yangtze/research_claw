@@ -3,6 +3,14 @@ import os
 import threading
 
 
+def token_length(tokenizer,text):
+    """Count without asking Transformers to construct an over-limit model input."""
+    backend=getattr(tokenizer,'backend_tokenizer',None)
+    if backend is not None:
+        return len(backend.encode(text,add_special_tokens=True).ids)
+    return len(tokenizer.encode(text,add_special_tokens=True,truncation=False,verbose=False))
+
+
 class CPUEmbedding:
     def __init__(self, model_name, revision):
         from .gpu_client import BGE_REVISION
@@ -26,7 +34,7 @@ class CPUEmbedding:
         if not texts:return []
         with self._lock:
             model=self._load()
-            if any(len(model.tokenizer.encode(t,add_special_tokens=True,truncation=False))>model.max_seq_length for t in texts):
+            if any(token_length(model.tokenizer,t)>model.max_seq_length for t in texts):
                 raise ValueError('CPU embedding input exceeds model limit; split without silent truncation')
             return [tuple(float(x) for x in v) for v in model.encode(list(texts),batch_size=self.batch_size,
                 normalize_embeddings=True,show_progress_bar=False,convert_to_numpy=True)]

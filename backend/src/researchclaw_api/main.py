@@ -14,6 +14,7 @@ import uuid
 import threading
 from collections import deque
 from typing import Literal
+from urllib.parse import urlsplit
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
@@ -146,7 +147,13 @@ def create_app(*, workspace=None, model_factory=None, password=None, secret=None
     async def origin_guard(request, call_next):
         origin = request.headers.get('origin')
         if request.method == 'POST' and origin and origin not in origins:
-            return Response(status_code=403)
+            # Quick Tunnel hostnames are intentionally ephemeral. Same-origin
+            # browser requests remain safe when the Origin host exactly matches
+            # the Host forwarded by the local reverse proxy.
+            parsed = urlsplit(origin)
+            forwarded_host = request.headers.get('x-forwarded-host') or request.headers.get('host', '')
+            if not parsed.hostname or parsed.netloc.casefold() != forwarded_host.casefold():
+                return Response(status_code=403)
         return await call_next(request)
 
     def current_user(request: Request):

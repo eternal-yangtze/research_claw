@@ -1,7 +1,0 @@
-{
-  "status": "needs_adapter",
-  "reason": "Unsupported task",
-  "alternative": {
-    "requires_constraint_change": true
-  }
-}

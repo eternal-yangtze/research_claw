@@ -1,0 +1,94 @@
+name: researchclaw-public-local
+
+services:
+  frontend:
+    build:
+      context: ..
+      dockerfile: frontend/Dockerfile
+    image: researchclaw-frontend:${RESEARCHCLAW_IMAGE_TAG:-v0.6-public-local}
+    restart: unless-stopped
+    depends_on:
+      backend: {condition: service_healthy}
+    ports:
+      - "127.0.0.1:${RESEARCHCLAW_PUBLIC_PORT:-8080}:80"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/ >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  backend:
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    image: researchclaw-backend:${RESEARCHCLAW_IMAGE_TAG:-v0.6-public-local}
+    restart: unless-stopped
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      qdrant: {condition: service_started}
+    env_file:
+      - ../.env
+      - ${RESEARCHCLAW_PUBLIC_ENV_FILE:-.env.public.local}
+    environment:
+      RESEARCHCLAW_POSTGRES_DSN: postgresql://researchclaw:${POSTGRES_PASSWORD}@postgres:5432/researchclaw
+      RESEARCHCLAW_QDRANT_URL: http://qdrant:6333
+      RESEARCHCLAW_REDIS_URL: redis://redis:6379/0
+      RESEARCHCLAW_WEB_WORKSPACE: /data/web
+      RESEARCHCLAW_SECURE_COOKIE: "1"
+      RESEARCHCLAW_KNOWLEDGE_BACKEND: qdrant
+      RESEARCHCLAW_VECTOR_BACKEND: qdrant
+      RESEARCHCLAW_RETRIEVAL_BACKEND: neural
+      RESEARCHCLAW_NEURAL_BACKEND: local_cpu
+      RESEARCHCLAW_CPU_LOCAL_ONLY: "false"
+      RESEARCHCLAW_FRONTEND_ORIGINS: http://127.0.0.1:${RESEARCHCLAW_PUBLIC_PORT:-8080},http://localhost:${RESEARCHCLAW_PUBLIC_PORT:-8080}
+      HF_HOME: /models/huggingface
+    volumes:
+      - web_state:/data/web
+      - model_cache:/models
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/ready',timeout=5)"]
+      interval: 15s
+      timeout: 8s
+      retries: 20
+      start_period: 60s
+    stop_grace_period: 45s
+
+  postgres:
+    image: postgres:16.6-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: researchclaw
+      POSTGRES_USER: researchclaw
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in deploy/.env.public.local}
+    volumes: [postgres_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U researchclaw -d researchclaw"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    stop_grace_period: 45s
+
+  qdrant:
+    image: qdrant/qdrant@sha256:9bfc89f9914fc14876a88c05270685921a55b8877b254a98bcc1cc2f0a424cd2
+    restart: unless-stopped
+    volumes: [qdrant_data:/qdrant/storage]
+    stop_grace_period: 45s
+
+  redis:
+    image: redis:7.4.2-alpine
+    restart: unless-stopped
+    command: [redis-server, --appendonly, "yes", --appendfsync, everysec, --maxmemory, 512mb, --maxmemory-policy, noeviction]
+    volumes: [redis_data:/data]
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  web_state:
+  model_cache:
+  postgres_data:
+  qdrant_data:
+  redis_data:

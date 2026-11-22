@@ -1,0 +1,4 @@
+.env.production
+.env.public.local
+.docker-public-local/
+backups/

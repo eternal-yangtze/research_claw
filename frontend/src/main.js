@@ -69,6 +69,10 @@ async function boot(user) {
   state.user = user; $('auth-screen').hidden = true; $('shell').hidden = false;
   $('user-label').textContent = user; $('avatar').textContent = user.slice(0, 1).toUpperCase();
   const identity = await api('/auth/me'); state.role = identity.role || 'user';
+  const profileMeta = document.querySelector('.profile small');
+  profileMeta.textContent = state.role === 'admin'
+    ? '管理员 · 用户与网关策略管理'
+    : '普通用户 · 私有科研空间';
   let adminButton = $('open-admin');
   if (state.role === 'admin' && !adminButton) {
     adminButton = button('用户管理', () => openAdmin().catch(notice), 'text-button');
@@ -258,6 +262,7 @@ function bar(label, value) { const wrap = el('div', 'progress-row'); const line 
 function duration(seconds) { if (seconds == null) return '估算中'; return seconds < 60 ? `${Math.round(seconds)} 秒` : `${Math.floor(seconds / 60)} 分 ${Math.round(seconds % 60)} 秒`; }
 function renderLibrary() {
   const data = state.library; if (!data) return;
+  document.querySelector('.paper-panel details').open = true;
   $('sidebar-count').textContent = `${data.paper_count} 篇可检索论文`;
   $('library-stats').replaceChildren();
   let versionBox = $('test-version-controls');
@@ -306,7 +311,10 @@ function renderLibrary() {
 function renderPapers() {
   const list = $('papers'); list.replaceChildren(); const term = $('paper-filter').value.toLowerCase();
   const unique = new Map(); for (const p of state.library?.papers || []) if (!unique.has(p.content_hash)) unique.set(p.content_hash, p);
-  for (const p of [...unique.values()].filter(p => p.title.toLowerCase().includes(term))) { const n = el('div', 'paper-row'); const a = el('a', '', p.title); a.href = '/api/v1/library/paper?' + query({ paper_id: p.paper_id }); a.target = '_blank'; a.rel = 'noopener'; n.append(a, el('small', '', `${p.scope === 'project' ? '本项目新增' : '已有文献库'} · 文本质量 ${p.quality_status}`)); list.append(n); }
+  const visible = [...unique.values()].filter(p => p.title.toLowerCase().includes(term));
+  document.querySelector('.paper-panel details summary').textContent = `当前可检索论文（${visible.length}/${unique.size}）`;
+  for (const p of visible) { const n = el('div', 'paper-row'); const a = el('a', '', p.title); a.href = '/api/v1/library/paper?' + query({ paper_id: p.paper_id }); a.target = '_blank'; a.rel = 'noopener'; n.append(a, el('small', '', `${p.scope === 'project' ? '本项目新增' : '已有文献库'} · 文本质量 ${p.quality_status}`)); list.append(n); }
+  if (!visible.length) list.append(el('p', 'empty-small', term ? '没有匹配该标题的论文。' : '当前项目尚无可检索论文。'));
 }
 $('paper-filter').oninput = renderPapers;
 $('ingest').onclick = async () => { try { const result = await post('/library/propose-ingest', { ...scope(), session_id: state.session }); await refresh(); await inspectAction(result.action_id); } catch (e) { notice(e); } };

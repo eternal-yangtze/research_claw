@@ -7,6 +7,13 @@ from fastapi import HTTPException
 from pydantic import BaseModel, Field, field_validator
 
 USER_ID_PATTERN = r'^[a-zA-Z0-9_@.-]{1,64}$'
+USER_DAILY_LIMIT = 100
+USER_BUCKET_CAPACITY = 10
+USER_REFILL_PER_MINUTE = 2.0
+ADMIN_QUOTA_MULTIPLIER = 10
+ADMIN_DAILY_LIMIT = USER_DAILY_LIMIT * ADMIN_QUOTA_MULTIPLIER
+ADMIN_BUCKET_CAPACITY = USER_BUCKET_CAPACITY * ADMIN_QUOTA_MULTIPLIER
+ADMIN_REFILL_PER_MINUTE = USER_REFILL_PER_MINUTE * ADMIN_QUOTA_MULTIPLIER
 
 
 class UserIdentity(BaseModel):
@@ -89,12 +96,17 @@ class Accounts:
         """Keep existing identities intact while assigning exactly the initial local owner."""
         with self.store.connect() as db:
             if configured_user:
-                row = db.execute('UPDATE web_accounts SET role=\'admin\' WHERE user_id=?',
-                                 (configured_user,))
+                db.execute('''UPDATE web_accounts SET role='admin',daily_request_limit=?,
+                    bucket_capacity=?,refill_per_minute=?,bucket_tokens=? WHERE user_id=?''',
+                    (ADMIN_DAILY_LIMIT, ADMIN_BUCKET_CAPACITY, ADMIN_REFILL_PER_MINUTE,
+                     ADMIN_BUCKET_CAPACITY, configured_user))
             elif not db.execute("SELECT 1 FROM web_accounts WHERE role='admin' LIMIT 1").fetchone():
                 first = db.execute('SELECT user_id FROM web_accounts ORDER BY created_at,user_id LIMIT 1').fetchone()
                 if first:
-                    db.execute("UPDATE web_accounts SET role='admin' WHERE user_id=?", (first['user_id'],))
+                    db.execute('''UPDATE web_accounts SET role='admin',daily_request_limit=?,
+                        bucket_capacity=?,refill_per_minute=?,bucket_tokens=? WHERE user_id=?''',
+                        (ADMIN_DAILY_LIMIT, ADMIN_BUCKET_CAPACITY, ADMIN_REFILL_PER_MINUTE,
+                         ADMIN_BUCKET_CAPACITY, first['user_id']))
 
     def account(self, identity):
         with self.store.connect() as db:
@@ -145,11 +157,17 @@ class Accounts:
         values = policy.model_dump(exclude_none=True)
         if not values:
             return self.account(identity)
-        columns = ','.join(f'{name}=?' for name in values)
         with self.store.connect() as db:
-            row = db.execute(f'UPDATE web_accounts SET {columns} WHERE user_id=?', (*values.values(), identity))
-            if not row.rowcount:
+            account = db.execute('SELECT role FROM web_accounts WHERE user_id=?', (identity,)).fetchone()
+            if not account:
                 raise HTTPException(404, 'Unknown user')
+            if account['role'] == 'admin':
+                values.pop('status', None)
+                values.update(daily_request_limit=ADMIN_DAILY_LIMIT,
+                              bucket_capacity=ADMIN_BUCKET_CAPACITY,
+                              refill_per_minute=ADMIN_REFILL_PER_MINUTE)
+            columns = ','.join(f'{name}=?' for name in values)
+            row = db.execute(f'UPDATE web_accounts SET {columns} WHERE user_id=?', (*values.values(), identity))
             if 'bucket_capacity' in values:
                 db.execute('UPDATE web_accounts SET bucket_tokens=LEAST(bucket_tokens,bucket_capacity) WHERE user_id=?', (identity,))
         return self.account(identity)
@@ -159,7 +177,7 @@ class Accounts:
             return
         with self.store.connect() as db:
             account = db.execute('SELECT * FROM web_accounts WHERE user_id=?', (identity,)).fetchone()
-            if not account:
+            if not account or account['role'] == 'admin':
                 return
             db.execute('''INSERT INTO gateway_admin_alerts
                 (id,user_id,reason,observed_concurrency,suggested_daily_limit,suggested_bucket_capacity)

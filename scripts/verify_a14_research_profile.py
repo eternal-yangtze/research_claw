@@ -15,7 +15,7 @@ def main():
     store=WebStore(ROOT/'.cpu-runtime/a14-profile-verification',recover_inflight=False)
     owner='a14_profile_verifier';other='a14_profile_other';project='a14'
     s1=store.new_session(owner,project,'A14 初始理解');s2=store.new_session(owner,project,'A14 后续实验');store.new_session(other,project,'隔离用户')
-    sources=[ROOT/'A14_Joint/00_先读_交接说明.md',ROOT/'A14_Joint/A14_Joint_最终交接结论_2026-09-07.md',ROOT/'A14_Joint/Joint_学生研究指导手册_2026-09-07.docx']
+    sources=[ROOT/'self-revisev0.6/inputs/A14_Joint/00_先读_交接说明.md',ROOT/'self-revisev0.6/inputs/A14_Joint/A14_Joint_最终交接结论_2026-09-07.md',ROOT/'self-revisev0.6/inputs/A14_Joint/Joint_学生研究指导手册_2026-09-07.docx']
     documents=[]
     for path in sources:
         data=path.read_bytes();text,media=extract_document(data,path.suffix)

@@ -1,8 +1,0 @@
-{
-  "schema_version": 1,
-  "status": "passed_with_retrieval_fix",
-  "checks": {"frontend_build":true,"registration_status":201,"api_enhanced_profile_visible":true,"real_chat_terminal_status":"completed","real_chat_seconds":42.545,"retrieval_sources":6,"answer_persisted":true,"cpu_retrieval_default_configured":true,"gpu_route_explicit_only":true,"regression_tests_passed":33,"regression_tests_failed":0},
-  "real_chat_run_id": "3ef81bd2b0cc4a72a72936af59ec69b2",
-  "retrieval_observation": "After changing the Web default to local_cpu, the canary completed with 6 sources and cited two retrieved papers. The fixed code also passed 33 regression tests.",
-  "network_observation": "The sandbox attempt was blocked before provider connection by WinError 10013. The authorized single canary was not replayed."
-}

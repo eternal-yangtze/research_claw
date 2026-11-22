@@ -1,8 +1,0 @@
-{
-  "source_workspace": "D:\\my_coach\\new_agent\\ResearchClaw\\self-revisev0.6\\workspace\\pytest-p6c-long-path-r2\\test_public_natural_language_e0\\source",
-  "initial_database_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-  "retrieval_strategy": "legacy",
-  "dataset_workspace": "D:\\my_coach\\new_agent\\ResearchClaw\\self-revisev0.6\\workspace\\pytest-p6c-long-path-r2\\test_public_natural_language_e0\\source",
-  "orchestration": "native",
-  "mode": "fixed_postgresql_qdrant_corpus_snapshot"
-}

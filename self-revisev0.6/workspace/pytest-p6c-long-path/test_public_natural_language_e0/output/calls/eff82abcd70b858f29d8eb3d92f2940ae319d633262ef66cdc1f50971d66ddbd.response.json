@@ -1,6 +1,0 @@
-{
-  "text": "{\"retrieval_query\": \"time series anomaly detection\", \"preserved_constraints\": [\"time series\"]}",
-  "usage": {
-    "total_tokens": 100
-  }
-}

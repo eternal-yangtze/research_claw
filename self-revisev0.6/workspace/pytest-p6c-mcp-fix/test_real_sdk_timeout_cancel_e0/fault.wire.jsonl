@@ -1,5 +1,0 @@
-{"time": 1795257713.6171615, "direction": "client_to_server", "raw": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"mcp\",\"version\":\"0.1.0\"}}}\n"}
-{"time": 1795257713.6171615, "direction": "server_to_client", "raw": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"capabilities\":{},\"protocolVersion\":\"2025-11-25\",\"serverInfo\":{\"name\":\"fault-fixture\",\"version\":\"\"}}}\n"}
-{"time": 1795257713.6171615, "direction": "client_to_server", "raw": "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}\n"}
-{"time": 1795257713.6171615, "direction": "client_to_server", "raw": "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"slow\",\"arguments\":{}}}\n"}
-{"time": 1795257713.7341118, "direction": "client_to_server", "raw": "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/cancelled\",\"params\":{\"requestId\":2,\"reason\":\"timed out after 0.1s\"}}\n"}
