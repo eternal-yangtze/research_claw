@@ -1,0 +1,25 @@
+{
+  "schema_version": "researchclaw-budget-v2",
+  "model": "gpt-6.1-sol",
+  "provider_options": {
+    "stream": true,
+    "reasoning_effort": "low"
+  },
+  "turns": 1,
+  "total_tokens": 57927,
+  "call_ledger": [
+    {
+      "upper_tokens": 57927,
+      "max_output_tokens": 2500,
+      "status": "reserved",
+      "provider_token_margin": 32768,
+      "call_id": "48c9ab8795ce4629a92b3d19e2d61f0e",
+      "node_run_id": null,
+      "started_at": 1795251397.1446168,
+      "error": "URLError: <urlopen error [WinError 10013] 以一种访问权限不允许的方式做了一个访问套接字的尝试。>"
+    }
+  ],
+  "token_cap": 360000,
+  "max_model_turns": 128,
+  "scopes": {}
+}

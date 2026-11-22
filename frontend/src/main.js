@@ -1,7 +1,7 @@
 import './style.css';
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
-import { api, post, uploadFile } from './api';
+import { api, post, uploadFile, uploadResearchContext } from './api';
 
 const $ = id => document.getElementById(id);
 const icons = {
@@ -13,7 +13,7 @@ const icons = {
 };
 const icon = name => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${icons[name] || icons.chat}</svg>`;
 const brand = '<span class="brand-mark">R<span>c</span></span>';
-const state = { user: null, project: 'default', session: null, sessions: [], messages: [], library: null, actions: [], run: null, submitting: false, uploading: false, refreshBusy: false, epoch: 0, sources: [], mode: 'login' };
+const state = { user: null, role: 'user', project: 'default', session: null, sessions: [], messages: [], library: null, actions: [], run: null, submitting: false, uploading: false, refreshBusy: false, epoch: 0, sources: [], mode: 'login', researchMode: 'conversation', health: null };
 const scope = () => ({ project_id: state.project });
 const query = extra => new URLSearchParams({ ...scope(), ...extra }).toString();
 function el(tag, className, text) { const n = document.createElement(tag); if (className) n.className = className; if (text !== undefined) n.textContent = text; return n; }
@@ -33,13 +33,15 @@ $('app').innerHTML = `
   <div class="auth-form-wrap"><form id="login-form"><span class="eyebrow">YOUR RESEARCH DESK</span><h2 id="auth-title">欢迎回来</h2><p id="auth-description">登录后，继续你的研究对话。</p><label>用户 ID<input id="user" autocomplete="username" pattern="[a-zA-Z0-9_-]{1,64}" placeholder="例如 researcher" required maxlength="64"></label><label>个人密码<input id="password" type="password" autocomplete="current-password" placeholder="输入你的个人密码" required maxlength="256"></label><label id="invite-label" hidden>本机邀请码<input id="invite" type="password" autocomplete="off" placeholder=".env.web 中的访问密码"></label><p id="auth-error" class="error" role="alert"></p><button id="login-submit" class="primary" type="submit">登录工作区 ${icon('chevron')}</button><div class="auth-switch"><button type="button" id="show-register">创建账号</button><button type="button" id="show-claim">认领旧会话账号</button><button type="button" id="show-login" hidden>返回登录</button></div><small class="muted">账号在本机保存。邀请码仅用于注册或认领旧 ID；登录使用个人密码。</small></form></div>
 </section>
 <div id="shell" class="shell" hidden>
-  <aside id="sidebar" class="sidebar"><div class="brand">${brand}<span>ResearchClaw<small>个人科研空间</small></span><button id="close-sidebar" class="icon-button mobile-only" aria-label="收起侧边栏">${icon('close')}</button></div><button id="new-session" class="new-chat">${icon('plus')}<span>开启新对话</span><kbd>新</kbd></button><div class="history-label"><span>研究对话</span><span id="session-count"></span></div><input id="session-search" class="session-search" placeholder="搜索对话标题" aria-label="搜索对话"><div id="session-list" class="session-list"></div><div class="sidebar-bottom"><button id="open-library" class="library-button">${icon('book')}<span>论文知识库<small id="sidebar-count">正在读取…</small></span><span>↗</span></button><div class="profile"><span id="avatar" class="avatar"></span><span><b id="user-label"></b><small>单会话记忆 · 共享论文知识</small></span><button id="logout" title="退出登录">退出</button></div></div></aside>
+  <aside id="sidebar" class="sidebar"><div class="brand">${brand}<span>ResearchClaw<small>个人科研空间</small></span><button id="close-sidebar" class="icon-button mobile-only" aria-label="收起侧边栏">${icon('close')}</button></div><button id="new-session" class="new-chat">${icon('plus')}<span>开启新对话</span><kbd>新</kbd></button><div class="history-label"><span>研究对话</span><span id="session-count"></span></div><input id="session-search" class="session-search" placeholder="搜索对话标题" aria-label="搜索对话"><div id="session-list" class="session-list"></div><div class="sidebar-bottom"><button id="open-research-profile" class="library-button">${icon('chat')}<span>研究背景与画像<small>跨会话 · 私有 · 可追溯</small></span><span>↗</span></button><button id="open-library" class="library-button">${icon('book')}<span>论文知识库<small id="sidebar-count">正在读取…</small></span><span>↗</span></button><div class="profile"><span id="avatar" class="avatar"></span><span><b id="user-label"></b><small>跨会话科研画像 · 共享论文知识</small></span><button id="logout" title="退出登录">退出</button></div></div></aside>
   <main class="chat-main"><header class="chat-header"><div class="header-title"><button id="toggle-sidebar" class="icon-button" aria-label="切换侧边栏">${icon('menu')}</button><div><h1 id="session-title">新对话</h1><span class="header-subtitle"><i></i> 科研 Agent · 基于论文证据</span></div></div><div class="header-actions"><button id="session-settings">会话设置</button><button id="header-library">${icon('book')}<span>论文与进度</span><span id="job-dot" hidden></span></button></div></header>
   <div id="conversation-scroll" class="conversation-scroll"><section id="welcome" class="welcome"><div class="welcome-symbol">${brand}<span class="spark">✦</span></div><span class="eyebrow">THINK DEEPER, WITH EVIDENCE</span><h2>今天，想研究什么？</h2><p>从一个疑问、一个尚不成熟的 idea，<br class="mobile-only">或一篇值得读的论文开始。</p><div class="suggestions"><button data-prompt="我的方向是时间序列数据压缩与误差控制。先判断当前论文库能支持哪些研究问题，列出相关文献与缺口；不要开始下载或实验。"><span>↗</span><b>梳理研究方向</b><small>看看已有文献，找到值得追问的问题</small></button><button data-prompt="我想用自适应分段的分段线性近似压缩时间序列，并保证逐点最大绝对误差。请基于知识库分析已有方法重合之处，区分有依据的结论与待验证创新点。"><span>✧</span><b>推敲一个 idea</b><small>比较已有工作，识别假设与创新空间</small></button><button data-prompt="请解释时间序列压缩中逐点最大绝对误差和均方误差的区别，检索论文证据，用初学者能理解的例子回答，并给出原文位置。"><span>⌕</span><b>问一个文献问题</b><small>自然语言提问，沿着引用回到原文</small></button><button data-prompt="针对具有逐点绝对误差保证的时间序列压缩，帮我拟定硕士可完成的实验方案：基线、数据、误差设置、指标和消融。先给方案供我修改，不执行实验。"><span>⌘</span><b>设计一次实验</b><small>讨论基线、指标与可执行的小规模验证</small></button></div><div class="welcome-foot"><span class="tiny-line"></span>无需固定步骤，随时追问或调整方向<span class="tiny-line"></span></div></section><div id="messages" class="messages" aria-live="polite"></div><div id="run-status" class="run-status" hidden></div><div id="action-cards" class="action-cards"></div></div>
-  <div class="composer-zone"><div id="upload-strip" class="upload-strip" hidden></div><div id="active-job" class="active-job" hidden></div><form id="composer" class="composer"><textarea id="message-input" rows="1" maxlength="100000" placeholder="描述你的研究问题，或继续追问…" aria-label="消息输入"></textarea><div class="composer-bottom"><div><button id="attach" type="button" class="icon-button" title="上传论文 PDF">${icon('clip')}</button><span class="composer-hint">论文问答 · Idea 分析 · 实验方案</span></div><button id="stop-run" type="button" hidden>停止</button><button id="send" class="send-button" aria-label="发送消息" type="submit">${icon('arrow')}</button></div></form><p class="composer-disclaimer">结论请结合原文核验；创新点是基于当前文献的判断。下载、入库与实验执行均需确认。</p></div>
+  <div class="composer-zone"><div id="upload-strip" class="upload-strip" hidden></div><div id="active-job" class="active-job" hidden></div><form id="composer" class="composer"><textarea id="message-input" rows="1" maxlength="100000" placeholder="描述你的研究问题，或继续追问…" aria-label="消息输入"></textarea><div class="composer-bottom"><div><button id="attach" type="button" class="icon-button" title="上传论文 PDF">${icon('clip')}</button><select id="research-mode" aria-label="科研任务类型" title="科研任务类型"><option value="conversation">自由对话</option><option value="single_paper_review">单论文深读</option><option value="cross_paper_synthesis">跨论文整合</option><option value="experiment_design">实验设计</option><option value="coding_handoff">Coding Agent 交接</option></select></div><button id="stop-run" type="button" hidden>停止</button><button id="send" class="send-button" aria-label="发送消息" type="submit">${icon('arrow')}</button></div></form><p class="composer-disclaimer">深读、跨论文整合和实验设计采用证据失败即停止；用户观点与论文证据分开处理。</p></div>
   </main>
   <aside id="paper-panel" class="paper-panel" hidden><header><div><span class="eyebrow">YOUR PAPER LIBRARY</span><h2>论文与知识库</h2></div><button id="close-library" class="icon-button" aria-label="关闭论文面板">${icon('close')}</button></header><div class="paper-panel-body"><div id="library-stats" class="library-stats"></div><div id="paper-drop" class="paper-drop" tabindex="0" role="button" aria-label="选择或拖入论文 PDF">${icon('clip')}<b>拖入论文，或点击上传</b><small>PDF · 每篇最多 20 MiB · 支持批量与哈希去重</small></div><p class="panel-note">上传后先暂存。核对文件，再确认增量入库；完成后，同项目新会话也能检索。</p><div class="section-heading"><h3>已上传文件</h3><button id="ingest" class="primary small">确认入库</button></div><div id="documents"></div><div class="section-heading"><h3>构建任务</h3><button id="refresh-library" class="text-button">刷新</button></div><div id="jobs"></div><details><summary>当前可检索论文</summary><input id="paper-filter" placeholder="按标题筛选论文" aria-label="筛选论文"><div id="papers"></div></details></div></aside>
 </div><input id="file-input" type="file" multiple accept=".pdf,application/pdf" hidden><div id="notice" class="notice" role="status" hidden></div><dialog id="modal"><div class="modal-header"><h2 id="modal-title"></h2><button id="close-modal" class="icon-button" aria-label="关闭弹窗">${icon('close')}</button></div><div id="modal-body"></div><div id="modal-footer" class="modal-footer"></div></dialog>`;
+
+const researchContextInput = el('input'); researchContextInput.id = 'research-context-input'; researchContextInput.type = 'file'; researchContextInput.accept = '.md,.txt,.docx,.pdf,text/markdown,text/plain,application/pdf'; researchContextInput.hidden = true; document.body.append(researchContextInput);
 
 function authMode(mode) {
   state.mode = mode; $('invite-label').hidden = mode === 'login'; $('invite').required = mode !== 'login';
@@ -66,6 +68,19 @@ $('login-form').onsubmit = async event => {
 async function boot(user) {
   state.user = user; $('auth-screen').hidden = true; $('shell').hidden = false;
   $('user-label').textContent = user; $('avatar').textContent = user.slice(0, 1).toUpperCase();
+  const identity = await api('/auth/me'); state.role = identity.role || 'user';
+  let adminButton = $('open-admin');
+  if (state.role === 'admin' && !adminButton) {
+    adminButton = button('用户管理', () => openAdmin().catch(notice), 'text-button');
+    adminButton.id = 'open-admin'; $('logout').before(adminButton);
+  }
+  const serviceStatus = document.querySelector('.header-subtitle');
+  try {
+    state.health = await api('/health');
+    const labels = { cpu_default: 'CPU 默认', api_enhanced: 'API 增强', gpu_optional: 'GPU 可选', offline_degraded: '离线退化' };
+    const enabled = Object.values(state.health.model_backends || {}).filter(item => item.enabled_by_profile).length;
+    serviceStatus.lastChild.textContent = ` 科研 Agent · ${labels[state.health.inference_profile] || state.health.inference_profile} · ${enabled} 个模型后端`;
+  } catch (error) { serviceStatus.classList.add('degraded'); }
   await loadSessions(); const saved = localStorage.getItem(storageKey());
   const first = state.sessions.find(s => s.id === saved && !s.archived) || state.sessions.find(s => !s.archived);
   if (first) await selectSession(first.id); else await newSession();
@@ -116,11 +131,12 @@ function busy() { $('send').disabled = !!state.run || state.submitting || !state
 $('message-input').oninput = () => { $('message-input').style.height = 'auto'; $('message-input').style.height = Math.min(180, $('message-input').scrollHeight) + 'px'; };
 $('message-input').onkeydown = event => { if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { event.preventDefault(); $('composer').requestSubmit(); } };
 for (const b of document.querySelectorAll('[data-prompt]')) b.onclick = () => { $('message-input').value = b.dataset.prompt; $('message-input').dispatchEvent(new Event('input')); $('message-input').focus(); };
+$('research-mode').onchange = event => { state.researchMode = event.target.value; };
 $('composer').onsubmit = async event => {
   event.preventDefault(); const text = $('message-input').value.trim(); if (!text || state.run || state.submitting) return;
   const sid = state.session; state.submitting = true; busy();
   try {
-    const result = await post('/chat', { ...scope(), session_id: sid, message: text });
+    const result = await post('/chat', { ...scope(), session_id: sid, message: text, mode: state.researchMode });
     if (state.session === sid) { $('message-input').value = ''; $('message-input').dispatchEvent(new Event('input')); state.messages.push({ role: 'user', content: text }); renderMessages(); state.run = result.run_id; watchRun(result.run_id, sid); }
   } catch (e) { notice(e); } finally { state.submitting = false; busy(); }
 };
@@ -181,6 +197,44 @@ async function refresh() {
   finally { state.refreshBusy = false; }
 }
 function openLibrary() { $('paper-panel').hidden = false; refresh(); }
+$('open-research-profile').onclick = () => openResearchProfile().catch(notice);
+async function openResearchProfile() {
+  const [documents, profile] = await Promise.all([api('/research-context/documents?' + query()), api('/research-profile?' + query({ history: true }))]);
+  const body = el('div', 'settings research-profile-panel');
+  body.append(el('p', 'muted', '长观点是你的私有研究背景，不是论文证据。科研画像只在你确认后跨会话生效，旧版本保留以便追溯。'));
+  const uploadButton = button('上传长观点', () => $('research-context-input').click(), 'primary small'); body.append(uploadButton);
+  const documentList = el('div', 'profile-list');
+  for (const document of documents) documentList.append(el('p', 'profile-entry', `${document.filename} · ${document.characters.toLocaleString()} 字符 · ${document.content_hash.slice(0, 12)}`));
+  if (!documents.length) documentList.append(el('p', 'empty-small', '尚未上传研究背景。支持 MD、TXT、DOCX 和可抽取文本的 PDF。'));
+  body.append(el('h3', '', '研究背景文件'), documentList);
+  const active = profile.filter(item => item.status === 'active'); const proposed = profile.filter(item => item.status === 'proposed');
+  body.append(el('h3', '', '已确认科研画像'));
+  for (const item of active) body.append(el('section', 'profile-entry', `${item.category} · ${item.profile_key} · v${item.version}\n${item.content}`));
+  if (!active.length) body.append(el('p', 'empty-small', '尚无已确认画像。可从下方手工建立初始或当前 Idea。'));
+  for (const item of proposed) { const row = el('section', 'profile-entry'); row.append(el('p', '', `${item.category} · ${item.profile_key}\n${item.content}`), button('确认并跨会话使用', async () => { await post(`/research-profile/${item.id}`, { ...scope(), action: 'confirm' }); await openResearchProfile(); }, 'primary small'), button('删除候选', async () => { await post(`/research-profile/${item.id}`, { ...scope(), action: 'delete' }); await openResearchProfile(); }, 'small')); body.append(row); }
+  const versioned = profile.filter(item => ['initial_idea','current_idea','experiment_design','experiment_result','research_decision'].includes(item.category))
+    .sort((a,b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
+  const timeline = el('div', 'profile-timeline');
+  for (const item of versioned) {
+    const row = el('section', `profile-entry profile-version ${item.status}`);
+    const parsed = typeof item.created_at === 'number' ? new Date(item.created_at * 1000) : new Date(item.created_at);
+    const when = item.created_at && !Number.isNaN(parsed.getTime()) ? parsed.toLocaleString('zh-CN') : '时间未记录';
+    row.append(el('b', '', `${item.category} · ${item.profile_key} · v${item.version}`),
+      el('small', '', `${item.status} · ${when} · ${item.method}`), el('p', '', item.content));
+    timeline.append(row);
+  }
+  if (!versioned.length) timeline.append(el('p', 'empty-small', '尚无 Idea 或实验版本。'));
+  body.append(el('h3', '', 'Idea 与实验版本时间线'), timeline);
+  const category = el('select'); for (const value of ['initial_idea','current_idea','constraint','experiment_design','experiment_result','research_decision','coding_handoff']) { const option=el('option','',value); option.value=value; category.append(option); }
+  const key=el('input'); key.placeholder='稳定键，例如 a14-main-idea'; const content=el('textarea'); content.placeholder='只写已确认的 Idea、实验设计或代表性结果；不要把推测写成结果。'; content.maxLength=12000;
+  body.append(el('h3','','新增已确认画像'),category,key,content,button('保存为跨会话画像',async()=>{ await post('/research-profile',{...scope(),category:category.value,key:key.value,content:content.value,source_session:state.session,explicit:true}); await openResearchProfile(); },'primary small'));
+  modal('研究背景与科研画像',body,[button('关闭',()=>$('modal').close())]);
+}
+$('research-context-input').onchange = async event => {
+  const file=event.target.files[0]; if (!file) return;
+  try { const result=await uploadResearchContext(file,{...scope(),session_id:state.session},()=>{}); notice(`研究背景已保存：${result.characters} 字符，${result.chunks} 个可检索片段`); await openResearchProfile(); }
+  catch(error){ notice(error); } finally { event.target.value=''; }
+};
 $('open-library').onclick = $('header-library').onclick = openLibrary; $('close-library').onclick = () => { $('paper-panel').hidden = true; };
 $('refresh-library').onclick = () => refresh(); $('attach').onclick = () => $('file-input').click();
 $('paper-drop').onclick = () => $('file-input').click(); $('paper-drop').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('file-input').click(); } };
@@ -305,6 +359,41 @@ async function deleteSession(sid) {
   modal('删除会话 · 二次确认', body, [button('取消', () => $('modal').close()), confirm]);
 }
 $('toggle-sidebar').onclick = () => { if (innerWidth < 900) $('sidebar').classList.toggle('mobile-open'); else $('shell').classList.toggle('sidebar-collapsed'); }; $('close-sidebar').onclick = () => $('sidebar').classList.remove('mobile-open');
+async function openAdmin() {
+  const [users, alerts] = await Promise.all([api('/admin/users'), api('/admin/gateway-alerts')]);
+  const body = el('div', 'admin-console');
+  const pending = alerts.filter(item => item.state === 'pending');
+  body.append(el('p', 'muted', `普通用户 ${users.filter(item => item.role === 'user').length} 人；待处理网关告警 ${pending.length} 条。限制由后端执行，修改后立即生效。`));
+  const userList = el('div', 'admin-user-list');
+  for (const user of users) {
+    const row = el('section', 'admin-user');
+    const heading = el('div', 'admin-user-heading');
+    heading.append(el('b', '', user.user_id), el('small', '', `${user.role === 'admin' ? '管理员' : '普通用户'} · 今日 ${user.requests_today}/${user.daily_request_limit} 次`));
+    const status = el('select');
+    for (const value of ['active', 'suspended']) { const option = el('option', '', value === 'active' ? '允许使用' : '禁止使用'); option.value = value; option.selected = user.status === value; status.append(option); }
+    status.disabled = user.role === 'admin';
+    const daily = el('input'); daily.type = 'number'; daily.min = '1'; daily.value = user.daily_request_limit; daily.title = '每日请求额度';
+    const capacity = el('input'); capacity.type = 'number'; capacity.min = '1'; capacity.value = user.bucket_capacity; capacity.title = '令牌桶容量';
+    const refill = el('input'); refill.type = 'number'; refill.min = '0.1'; refill.step = '0.1'; refill.value = user.refill_per_minute; refill.title = '每分钟补充令牌';
+    const save = button('保存', async () => {
+      save.disabled = true;
+      try { await post(`/admin/users/${encodeURIComponent(user.user_id)}`, { status: status.value, daily_request_limit: Number(daily.value), bucket_capacity: Number(capacity.value), refill_per_minute: Number(refill.value) }); notice('用户策略已生效'); }
+      finally { save.disabled = false; }
+    }, 'primary small');
+    const controls = el('div', 'admin-policy'); controls.append(status, daily, capacity, refill, save);
+    row.append(heading, controls); userList.append(row);
+  }
+  body.append(userList);
+  if (pending.length) body.append(el('h3', '', '待批准的高并发限制'));
+  for (const alert of pending) {
+    const row = el('section', 'admin-alert');
+    row.append(el('p', '', `${alert.user_id} 在并发度 ${alert.observed_concurrency} 时触发告警。建议日额度 ${alert.suggested_daily_limit}，桶容量 ${alert.suggested_bucket_capacity}。`));
+    const actions = el('div');
+    actions.append(button('批准限制', async () => { await post(`/admin/gateway-alerts/${alert.id}/decision`, { approve: true }); await openAdmin(); }, 'primary small'), button('驳回', async () => { await post(`/admin/gateway-alerts/${alert.id}/decision`, { approve: false }); await openAdmin(); }, 'small'));
+    row.append(actions); body.append(row);
+  }
+  modal('用户与流量管理', body, [button('关闭', () => $('modal').close())]);
+}
 $('logout').onclick = async () => { try { await post('/auth/logout'); state.user = null; state.run = null; state.epoch++; location.reload(); } catch (e) { notice(e); } };
 setInterval(() => { if (state.user) refresh(); }, 2500);
 api('/auth/me').then(r => boot(r.user_id)).catch(e => { state.user = null; $('shell').hidden = true; $('auth-screen').hidden = false; if (e.status !== 401) notice(e); });

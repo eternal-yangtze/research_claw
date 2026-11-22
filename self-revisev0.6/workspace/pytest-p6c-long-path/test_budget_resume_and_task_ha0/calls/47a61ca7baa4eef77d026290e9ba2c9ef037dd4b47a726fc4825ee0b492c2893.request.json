@@ -1,0 +1,22 @@
+{
+  "model": "test",
+  "messages": [
+    {
+      "role": "system",
+      "content": "system"
+    },
+    {
+      "role": "user",
+      "content": "{\"idea\":\"one\"}"
+    }
+  ],
+  "max_output_tokens": 100,
+  "lease": {
+    "upper_tokens": 4443,
+    "max_output_tokens": 100,
+    "status": "reserved",
+    "role": "planner",
+    "input_hash": "47a61ca7baa4eef77d026290e9ba2c9ef037dd4b47a726fc4825ee0b492c2893",
+    "started_at": 1795256147.298518
+  }
+}

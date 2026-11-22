@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "task_id": "v06-p5-service-governance-r1",
+  "profiles": ["cpu_default", "gpu_optional", "api_enhanced", "offline_degraded"],
+  "cpu_policy": {"concurrency": 1, "queue_capacity": 2, "queue_timeout_seconds": 0.05, "failure_threshold": 2, "cooldown_seconds": 0.05},
+  "api_policy": {"concurrency": 2, "queue_capacity": 2, "queue_timeout_seconds": 0.05, "failure_threshold": 2, "cooldown_seconds": 0.05},
+  "scenarios": ["normal", "bounded_overload", "queue_deadline", "circuit_open", "half_open_recovery", "profile_degradation"],
+  "invariants": ["no implicit replay", "bounded active and waiting", "structured degradation", "backend-isolated circuit", "default retrieval quality unchanged"]
+}

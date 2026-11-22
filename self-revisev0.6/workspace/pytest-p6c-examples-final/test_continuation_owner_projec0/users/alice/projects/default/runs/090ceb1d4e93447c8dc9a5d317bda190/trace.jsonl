@@ -1,0 +1,7 @@
+{"timestamp": "2026-11-21T10:22:19.015399+00:00", "run_id": "090ceb1d4e93447c8dc9a5d317bda190", "session_id": "3451c32f0e804a9dbd15e5bc117b98df", "event": "agent.started", "payload": {"engine": "langgraph-single-v1"}}
+{"timestamp": "2026-11-21T10:22:19.303261+00:00", "run_id": "090ceb1d4e93447c8dc9a5d317bda190", "session_id": "3451c32f0e804a9dbd15e5bc117b98df", "event": "agent.model.started", "payload": {"role": "ResearchAgent", "call": 1}}
+{"timestamp": "2026-11-21T10:22:19.493796+00:00", "run_id": "090ceb1d4e93447c8dc9a5d317bda190", "session_id": "3451c32f0e804a9dbd15e5bc117b98df", "event": "agent.model.completed", "payload": {}}
+{"timestamp": "2026-11-21T10:22:19.613634+00:00", "run_id": "090ceb1d4e93447c8dc9a5d317bda190", "session_id": "3451c32f0e804a9dbd15e5bc117b98df", "event": "agent.artifact.checked", "payload": {"task": "t1", "issues": []}}
+{"timestamp": "2026-11-21T10:22:19.749100+00:00", "run_id": "090ceb1d4e93447c8dc9a5d317bda190", "session_id": "3451c32f0e804a9dbd15e5bc117b98df", "event": "agent.scheduler.updated", "payload": {}}
+{"timestamp": "2026-11-21T10:22:19.913644+00:00", "run_id": "090ceb1d4e93447c8dc9a5d317bda190", "session_id": "3451c32f0e804a9dbd15e5bc117b98df", "event": "agent.task.scheduled", "payload": {"task": "t1"}}
+{"timestamp": "2026-11-21T10:22:20.042547+00:00", "run_id": "090ceb1d4e93447c8dc9a5d317bda190", "session_id": "3451c32f0e804a9dbd15e5bc117b98df", "event": "agent.completed", "payload": {"status": "complete"}}

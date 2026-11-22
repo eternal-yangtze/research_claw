@@ -1,0 +1,163 @@
+{
+  "schema_version": 1,
+  "task_id": "p4t-trained-relevance-r1",
+  "generated_at": "2026-11-21T06:54:24.540850+00:00",
+  "status": "completed_not_promoted",
+  "experiment_valid": true,
+  "promotion": false,
+  "decision": "Retain the trained model as reproducible training evidence only; do not add it to P5 production routes.",
+  "overall_goal": "Add real small-model training and retain real LLM inference while improving ResearchClaw evidence ranking without degrading the default research workflow.",
+  "training_scope": "CPU relevance fusion head over frozen MiniLM neural scores and deterministic lexical features; this is supervised small-model training, not Qwen LoRA or full transformer fine-tuning.",
+  "llm_inference_scope": "Qwen2.5-0.5B GGUF llama.cpp inference from P0/P1 remains an isolated, measured capability; P2/P3 prevent it from silently entering retrieval or answer routes.",
+  "data": {
+    "sha256": "9d13308ac323749d47a3b01951dde9b35dfb6583062209cfda4a9c3164c19c82",
+    "groups": 148,
+    "examples": 932,
+    "positives": 192
+  },
+  "training": {
+    "selection": [
+      {
+        "C": 0.1,
+        "metrics": {
+          "Recall@5": 1.0,
+          "MRR@5": 0.7875,
+          "nDCG@5": 0.8348330441766563,
+          "Precision@5": 0.2416666666666667,
+          "HitRate@5": 1.0
+        }
+      },
+      {
+        "C": 1.0,
+        "metrics": {
+          "Recall@5": 1.0,
+          "MRR@5": 0.8083333333333332,
+          "nDCG@5": 0.8502109711111788,
+          "Precision@5": 0.2416666666666667,
+          "HitRate@5": 1.0
+        }
+      },
+      {
+        "C": 10.0,
+        "metrics": {
+          "Recall@5": 1.0,
+          "MRR@5": 0.8083333333333332,
+          "nDCG@5": 0.8502109711111788,
+          "Precision@5": 0.2416666666666667,
+          "HitRate@5": 1.0
+        }
+      }
+    ],
+    "selected_C": 1.0,
+    "train_examples": 629,
+    "final_fit_examples": 778,
+    "model_path": "self-revisev0.6\\artifacts\\p4t-trained-relevance-r1\\trained-relevance.joblib",
+    "model_sha256": "6784c58ab5a41d39924d8af765ddc5fd469d9a44b1aa6b59dd7a95606d673c9d",
+    "loadable": true
+  },
+  "split_metrics": {
+    "validation": {
+      "minilm": {
+        "Recall@5": 0.875,
+        "MRR@5": 0.5756944444444444,
+        "nDCG@5": 0.645924623965917,
+        "Precision@5": 0.20000000000000004,
+        "HitRate@5": 0.9166666666666666
+      },
+      "trained": {
+        "Recall@5": 1.0,
+        "MRR@5": 0.8083333333333332,
+        "nDCG@5": 0.8502109711111788,
+        "Precision@5": 0.2416666666666667,
+        "HitRate@5": 1.0
+      }
+    },
+    "holdout": {
+      "minilm": {
+        "Recall@5": 0.8125,
+        "MRR@5": 0.34027777777777773,
+        "nDCG@5": 0.4692553935655066,
+        "Precision@5": 0.23333333333333336,
+        "HitRate@5": 0.8333333333333334
+      },
+      "trained": {
+        "Recall@5": 0.8958333333333334,
+        "MRR@5": 0.6361111111111112,
+        "nDCG@5": 0.6647617727096446,
+        "Precision@5": 0.25833333333333336,
+        "HitRate@5": 0.9166666666666666
+      }
+    }
+  },
+  "holdout_delta": {
+    "Recall@5": 0.08333333333333337,
+    "MRR@5": 0.29583333333333345,
+    "nDCG@5": 0.19550637914413804
+  },
+  "p3_regression": {
+    "summary": {
+      "given-paper": {
+        "minilm": {
+          "Recall@5": 0.6104166666666667,
+          "MRR@5": 0.44166666666666665,
+          "nDCG@5": 0.44499027051774487,
+          "Precision@5": 0.16875,
+          "HitRate@5": 0.71875,
+          "Precision@1": 0.28125,
+          "CandidateRecall@10": 0.7272321428571429,
+          "CandidateRecall@40": 0.9761904761904762
+        },
+        "trained": {
+          "Recall@5": 0.428125,
+          "MRR@5": 0.24947916666666667,
+          "nDCG@5": 0.28331898394950195,
+          "Precision@5": 0.1375,
+          "HitRate@5": 0.5
+        }
+      },
+      "global-diagnostic": {
+        "minilm": {
+          "Recall@5": 0.334375,
+          "MRR@5": 0.2796875,
+          "nDCG@5": 0.26800927498163724,
+          "Precision@5": 0.08750000000000001,
+          "HitRate@5": 0.40625,
+          "Precision@1": 0.1875,
+          "CandidateRecall@10": 0.459375,
+          "CandidateRecall@40": 0.6
+        },
+        "trained": {
+          "Recall@5": 0.24479166666666666,
+          "MRR@5": 0.11041666666666666,
+          "nDCG@5": 0.13352116484345122,
+          "Precision@5": 0.06875,
+          "HitRate@5": 0.3125
+        }
+      }
+    },
+    "delta_vs_minilm": {
+      "given-paper": {
+        "Recall@5": -0.18229166666666674,
+        "MRR@5": -0.19218749999999998,
+        "nDCG@5": -0.16167128656824292
+      },
+      "global-diagnostic": {
+        "Recall@5": -0.08958333333333332,
+        "MRR@5": -0.16927083333333331,
+        "nDCG@5": -0.134488110138186
+      }
+    },
+    "combined_latency_p95_seconds": 0.23261627504252824
+  },
+  "interpretation": {
+    "success": "Real supervised CPU training produced a hashed, loadable model and improved family-disjoint holdout metrics.",
+    "blocking": "The learned fusion overfit the training candidate construction and materially regressed on the frozen P3 natural RRF candidates.",
+    "next": "Freeze the artifact; keep MiniLM as the usable small model and Qwen llama.cpp as isolated LLM inference; proceed to P5 governance without this head."
+  },
+  "tests": {
+    "tests": 18,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  }
+}

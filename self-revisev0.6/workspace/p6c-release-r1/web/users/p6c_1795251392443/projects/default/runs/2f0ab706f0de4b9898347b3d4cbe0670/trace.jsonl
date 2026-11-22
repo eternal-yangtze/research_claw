@@ -1,0 +1,3 @@
+{"timestamp": "2026-11-21T08:56:36.794680+00:00", "run_id": "2f0ab706f0de4b9898347b3d4cbe0670", "session_id": "17390dd9cae4444d8eede053ea731308", "event": "agent.started", "payload": {"engine": "langgraph-single-v1"}}
+{"timestamp": "2026-11-21T08:56:37.096608+00:00", "run_id": "2f0ab706f0de4b9898347b3d4cbe0670", "session_id": "17390dd9cae4444d8eede053ea731308", "event": "agent.model.started", "payload": {"role": "ResearchAgent", "call": 1}}
+{"timestamp": "2026-11-21T08:56:37.344781+00:00", "run_id": "2f0ab706f0de4b9898347b3d4cbe0670", "session_id": "17390dd9cae4444d8eede053ea731308", "event": "agent.interrupted", "payload": {"error_type": "URLError", "reason": "<urlopen error [WinError 10013] 以一种访问权限不允许的方式做了一个访问套接字的尝试。>"}}

@@ -1,0 +1,14 @@
+{
+  "schema_version": "researchclaw-budget-v2",
+  "model": "TitleModel",
+  "provider_options": {
+    "stream": false,
+    "reasoning_effort": null
+  },
+  "turns": 0,
+  "total_tokens": 0,
+  "call_ledger": [],
+  "token_cap": 180000,
+  "max_model_turns": 128,
+  "scopes": {}
+}

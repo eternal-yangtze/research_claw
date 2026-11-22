@@ -173,6 +173,8 @@ Desktop.ini
 /jianli.tex
 /self-revisev0.5/
 /self-revise-v0.5/
+/self-revise/
+/self-revisev0/
 
 # Isolated Web revision checks; preserve artifacts locally, never publish sessions/PDFs.
 /.w27*/

@@ -1,0 +1,5 @@
+{
+  "backend": "postgresql+qdrant",
+  "collection": "researchclaw_knowledge_7e958b25ba010164",
+  "schema": 2
+}

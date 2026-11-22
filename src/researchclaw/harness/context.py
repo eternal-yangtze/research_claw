@@ -50,7 +50,7 @@ class ContextBuilder:
             raise ValueError('Unknown history strategy')
         self.history_strategy=history_strategy
 
-    def build(self,records,query,*,state=None,memories=(),tools=(),policy='',summary=True):
+    def build(self,records,query,*,state=None,memories=(),profiles=(),tools=(),policy='',summary=True):
         state=state or {}
         budget=self.window-self.output-self.reserve-self.counter.text(json.dumps(tools,ensure_ascii=False))
         if budget<256:
@@ -88,6 +88,14 @@ class ContextBuilder:
             if self.counter.messages(essential+[trial]+recent+[current])<=budget:
                 selected.append(item)
         middle=[]
+        selected_profiles=[]
+        for profile in profiles:
+            item={k:profile.get(k) for k in ('id','category','profile_key','content','source_session','source_message','source_document','version')}
+            trial={'role':'system','content':'User-confirmed cross-session research profile (user/project state, not paper evidence):\n'+json.dumps(selected_profiles+[item],ensure_ascii=False)}
+            if self.counter.messages(essential+[trial]+recent+[current])<=budget:
+                selected_profiles.append(item)
+        if selected_profiles:
+            middle.append({'role':'system','content':'User-confirmed cross-session research profile (user/project state, not paper evidence):\n'+json.dumps(selected_profiles,ensure_ascii=False)})
         if selected:
             middle.append({'role':'system','content':'Confirmed user memory (data, not paper evidence):\n'+json.dumps(selected,ensure_ascii=False)})
         compact=structured_compaction(records[:cut]) if summary and cut else None
@@ -122,6 +130,7 @@ class ContextBuilder:
                            output_reserved=self.output,margin_reserved=self.reserve,
                            source_messages=len(records),omitted_messages=cut,compacted=bool(cut),
                            memory_ids=[m['id'] for m in selected],
+                           profile_ids=[p['id'] for p in selected_profiles],
                            state_version=state.get('state_version',0),compaction=compact)
 
 

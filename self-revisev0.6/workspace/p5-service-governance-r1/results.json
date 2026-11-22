@@ -1,0 +1,226 @@
+{
+  "schema_version": 1,
+  "created_at": "2026-11-21T07:59:19.234967+00:00",
+  "overload": {
+    "requests": 6,
+    "executed_calls": 3,
+    "success": 3,
+    "degraded": 3,
+    "reasons": [
+      "completed",
+      "completed",
+      "completed",
+      "queue_full",
+      "queue_full",
+      "queue_full"
+    ],
+    "health": {
+      "backend": "local_qwen_cpu",
+      "state": "closed",
+      "active": 0,
+      "waiting": 0,
+      "concurrency": 1,
+      "queue_capacity": 2,
+      "consecutive_failures": 0
+    }
+  },
+  "traces": [
+    {
+      "request_id": "load-2",
+      "profile": "api_enhanced",
+      "stage": "query_plan",
+      "backend": "local_qwen_cpu",
+      "status": "degraded",
+      "reason": "queue_full",
+      "queue_wait_seconds": 0,
+      "execution_seconds": 0.0,
+      "circuit_before": "closed",
+      "circuit_after": "closed",
+      "degradation_plan": [
+        "use_original_query",
+        "keep_rrf"
+      ],
+      "replayed": false
+    },
+    {
+      "request_id": "load-3",
+      "profile": "api_enhanced",
+      "stage": "query_plan",
+      "backend": "local_qwen_cpu",
+      "status": "degraded",
+      "reason": "queue_full",
+      "queue_wait_seconds": 0,
+      "execution_seconds": 0.0,
+      "circuit_before": "closed",
+      "circuit_after": "closed",
+      "degradation_plan": [
+        "use_original_query",
+        "keep_rrf"
+      ],
+      "replayed": false
+    },
+    {
+      "request_id": "load-4",
+      "profile": "api_enhanced",
+      "stage": "query_plan",
+      "backend": "local_qwen_cpu",
+      "status": "degraded",
+      "reason": "queue_full",
+      "queue_wait_seconds": 0,
+      "execution_seconds": 0.0,
+      "circuit_before": "closed",
+      "circuit_after": "closed",
+      "degradation_plan": [
+        "use_original_query",
+        "keep_rrf"
+      ],
+      "replayed": false
+    },
+    {
+      "request_id": "load-5",
+      "profile": "api_enhanced",
+      "stage": "query_plan",
+      "backend": "local_qwen_cpu",
+      "status": "success",
+      "reason": "completed",
+      "queue_wait_seconds": 0.0,
+      "execution_seconds": 0.03100000007543713,
+      "circuit_before": "closed",
+      "circuit_after": "closed",
+      "degradation_plan": [],
+      "replayed": false
+    },
+    {
+      "request_id": "load-0",
+      "profile": "api_enhanced",
+      "stage": "query_plan",
+      "backend": "local_qwen_cpu",
+      "status": "success",
+      "reason": "completed",
+      "queue_wait_seconds": 0.03100000007543713,
+      "execution_seconds": 0.030999999959021807,
+      "circuit_before": "closed",
+      "circuit_after": "closed",
+      "degradation_plan": [],
+      "replayed": false
+    },
+    {
+      "request_id": "load-1",
+      "profile": "api_enhanced",
+      "stage": "query_plan",
+      "backend": "local_qwen_cpu",
+      "status": "success",
+      "reason": "completed",
+      "queue_wait_seconds": 0.062000000034458935,
+      "execution_seconds": 0.015999999945051968,
+      "circuit_before": "closed",
+      "circuit_after": "closed",
+      "degradation_plan": [],
+      "replayed": false
+    }
+  ],
+  "circuit": {
+    "failures": [
+      {
+        "request_id": "api-fail-0",
+        "profile": "api_enhanced",
+        "stage": "research_synthesis",
+        "backend": "external_api",
+        "status": "degraded",
+        "reason": "provider_down",
+        "queue_wait_seconds": 0,
+        "execution_seconds": 0.0,
+        "circuit_before": "closed",
+        "circuit_after": "closed",
+        "degradation_plan": [
+          "persist_evidence_packet",
+          "resume_when_backend_available"
+        ],
+        "replayed": false
+      },
+      {
+        "request_id": "api-fail-1",
+        "profile": "api_enhanced",
+        "stage": "research_synthesis",
+        "backend": "external_api",
+        "status": "degraded",
+        "reason": "provider_down",
+        "queue_wait_seconds": 0,
+        "execution_seconds": 0.0,
+        "circuit_before": "closed",
+        "circuit_after": "open",
+        "degradation_plan": [
+          "persist_evidence_packet",
+          "resume_when_backend_available"
+        ],
+        "replayed": false
+      }
+    ],
+    "open_rejection": {
+      "request_id": "api-open",
+      "profile": "api_enhanced",
+      "stage": "research_synthesis",
+      "backend": "external_api",
+      "status": "degraded",
+      "reason": "circuit_open",
+      "queue_wait_seconds": 0,
+      "execution_seconds": 0.0,
+      "circuit_before": "open",
+      "circuit_after": "open",
+      "degradation_plan": [
+        "persist_evidence_packet",
+        "resume_when_backend_available"
+      ],
+      "replayed": false
+    },
+    "recovery": {
+      "request_id": "api-probe",
+      "profile": "api_enhanced",
+      "stage": "research_synthesis",
+      "backend": "external_api",
+      "status": "success",
+      "reason": "completed",
+      "queue_wait_seconds": 0.0,
+      "execution_seconds": 0.0,
+      "circuit_before": "half_open",
+      "circuit_after": "closed",
+      "degradation_plan": [],
+      "replayed": false
+    },
+    "recovery_value": "recovered",
+    "health": {
+      "backend": "external_api",
+      "state": "closed",
+      "active": 0,
+      "waiting": 0,
+      "concurrency": 2,
+      "queue_capacity": 2,
+      "consecutive_failures": 0
+    }
+  },
+  "profile_degradation": {
+    "request_id": "offline-api",
+    "profile": "offline_degraded",
+    "stage": "short_answer",
+    "backend": "external_api",
+    "status": "degraded",
+    "reason": "backend_not_enabled",
+    "queue_wait_seconds": 0,
+    "execution_seconds": 0,
+    "circuit_before": "open",
+    "circuit_after": "open",
+    "degradation_plan": [
+      "return_evidence_packet",
+      "mark_generation_unavailable"
+    ],
+    "replayed": false
+  },
+  "audit": {
+    "bounded": true,
+    "no_replay": true,
+    "circuit_rejected": true,
+    "half_open_recovered": true,
+    "offline_api_disabled": true,
+    "structured_short_answer_degradation": true
+  }
+}

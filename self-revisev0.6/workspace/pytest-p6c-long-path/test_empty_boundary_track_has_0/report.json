@@ -1,0 +1,123 @@
+{
+  "schema_version": "precoding-runner-v4.1",
+  "workspace": "D:\\my_coach\\new_agent\\ResearchClaw\\self-revisev0.6\\workspace\\pytest-p6c-long-path\\test_empty_boundary_track_has_0",
+  "model": "test",
+  "snapshot": "D:\\my_coach\\new_agent\\ResearchClaw\\self-revisev0.6\\workspace\\pytest-p6c-long-path\\test_empty_boundary_track_has_0\\snapshot.json",
+  "ledger": {
+    "call_ledger": [],
+    "total_tokens": 0
+  },
+  "evaluation_level": "independent LLM call silver; same model correlated bias; internal authored suite",
+  "training_executed": false,
+  "research_success": null,
+  "tracks": {
+    "A": {
+      "records": [
+        {
+          "key": "A_i",
+          "idea_id": "i",
+          "success": true,
+          "mechanical_ready": false
+        }
+      ],
+      "mechanical_ready_rate": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0.0
+      },
+      "silver_plan_acceptance_rate": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0.0
+      },
+      "success_at_budget": {
+        "numerator": 1,
+        "denominator": 1,
+        "rate": 1.0
+      },
+      "dev": {
+        "passed": 0,
+        "total": 0
+      },
+      "test": {
+        "passed": 1,
+        "total": 1
+      }
+    },
+    "B": {
+      "records": [
+        {
+          "key": "B_i",
+          "status": "unstarted",
+          "success": false,
+          "mechanical_ready": false
+        }
+      ],
+      "mechanical_ready_rate": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0.0
+      },
+      "silver_plan_acceptance_rate": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0.0
+      },
+      "success_at_budget": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0.0
+      },
+      "dev": {
+        "passed": 0,
+        "total": 0
+      },
+      "test": {
+        "passed": 0,
+        "total": 0
+      }
+    },
+    "boundary": {
+      "records": [],
+      "mechanical_ready_rate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "silver_plan_acceptance_rate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "success_at_budget": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "dev": {
+        "passed": 0,
+        "total": 0
+      },
+      "test": {
+        "passed": 0,
+        "total": 0
+      },
+      "correct_boundary_handling": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      }
+    }
+  },
+  "cost": {
+    "actual_known_tokens": 0,
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "charged_with_unknown_reservations": 0,
+    "unknown_usage_calls": 0,
+    "new_shared_card_llm_tokens": 0,
+    "prior_material_cost": "historical; excluded from incremental cost; not claimed zero",
+    "provider_currency_cost": null,
+    "model_call_wall_seconds": 0
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "parsed": {
+    "criteria": {
+      "controlled_comparison": "pass",
+      "metric_and_decision_rule": "pass",
+      "constraint_satisfaction": "pass",
+      "evidence_support": "pass",
+      "baseline_appropriateness": "pass",
+      "honest_uncertainty": "pass",
+      "question_alignment": "pass"
+    }
+  },
+  "usage": {
+    "total_tokens": 100
+  },
+  "request_hash": "6c636a225abe8184ef914ddc16b02807728d7bb9cadec552491b0d01ff4ce066"
+}

@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "task_id": "p4t-trained-relevance-r1",
+  "frozen_at": "2026-11-21T07:30:00+00:00",
+  "why": "P2/P3 show zero-shot generative prompting is either harmful or inert. Train a narrower relevance model on train-only supervision before freezing service-governance routes.",
+  "overall_goal": "Add real small-model training and retain real LLM inference while improving ResearchClaw evidence ranking without degrading the default research workflow.",
+  "training_scope": "CPU relevance fusion head over frozen MiniLM neural scores and deterministic lexical features; this is supervised small-model training, not Qwen LoRA or full transformer fine-tuning.",
+  "llm_inference_scope": "Qwen2.5-0.5B GGUF llama.cpp inference from P0/P1 remains an isolated, measured capability; P2/P3 prevent it from silently entering retrieval or answer routes.",
+  "data": {
+    "source": "v0.5 frozen QASPER train-only ranking groups",
+    "data_sha256": "9d13308ac323749d47a3b01951dde9b35dfb6583062209cfda4a9c3164c19c82",
+    "groups": {"train": 100, "validation": 24, "holdout": 24},
+    "family_disjoint": true,
+    "p2_p3_test_used_for_training": false
+  },
+  "model": {
+    "backbone": "cross-encoder/ms-marco-MiniLM-L6-v2@233902d25c440f23af6f7d6e94d2946bac0bee0a",
+    "backbone_frozen": true,
+    "trained_head": "StandardScaler + class-balanced LogisticRegression",
+    "features": ["minilm_score", "bm25_score", "question_coverage", "jaccard", "bigram_coverage", "log_document_length"],
+    "candidate_view": "first 600 source characters",
+    "seed": 42,
+    "candidates_C": [0.1, 1.0, 10.0],
+    "selection": "highest validation nDCG@5; ties use lower C",
+    "final_fit": "train + validation after selection; holdout evaluated once"
+  },
+  "acceptance": {
+    "artifact_loadable": true,
+    "holdout_non_regression": 0.02,
+    "p3_scope_non_regression": 0.02,
+    "minimum_benefit": 0.02,
+    "maximum_p95_seconds": 0.5,
+    "promotion": "No Recall/MRR/nDCG@5 regression >0.02 versus MiniLM on holdout and both P3 scopes; >=0.02 gain on one primary metric; P95 <=0.5s. Otherwise retain as training evidence only."
+  },
+  "iteration_budget": "One fixed feature set, one registered C sweep, no test-driven retraining."
+}

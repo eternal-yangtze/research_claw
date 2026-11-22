@@ -1,0 +1,93 @@
+{
+  "status": "ok",
+  "identity": {
+    "model": "gpt-6.1-sol",
+    "provider": "newapi.dragon3api.com",
+    "packet_sha256": "e48f0f6f34c2f87f88492ab36d91a614ab08f878e8084c2a52444bebbbae183a",
+    "temperature": 0,
+    "max_attempts": 1,
+    "scope": "bounded human-review silver prefill"
+  },
+  "request": {
+    "paper_id": "qasper:1809.04960",
+    "question": "How many articles did they have?",
+    "candidates": [
+      {
+        "id": 0,
+        "text": "To make the annotated data publicly available, we selected 70 news articles from Arabic WikiNews site https://ar.wikinews.org/wiki. These articles cover recent news from year 2013 to year 2015 in multiple genres (politics, economics, health, science and technology, sports, arts, and culture.) Articles contain 18,300 words, and they are evenly distributed among these 7 genres with 10 articles per each."
+      },
+      {
+        "id": 1,
+        "text": "Q. How many citations did the papers published between 1990 and 1994 receive? What is the average number of citations that a paper published between 1990 and 1994 has received? What are the numbers for other time spans?"
+      },
+      {
+        "id": 2,
+        "text": "We first downloaded CNN and Daily Mail news articles using the script provided by BIBREF0 , and then sampled 148K articles from CNN and Daily Mail. In these articles, named entities and their coreference information have been annotated by a Google NLP pipeline, and will be used in the second stage of our data collection. Since these articles can be easily downloaded using the public script, we are concerned about potential cheating if using them as the source for generating the dev./test datasets. Therefore, we crawled additional 22K news articles from the CNN and Daily Mail websites. These crawled articles have no overlap with the articles used in BIBREF0 . We then ran the state-of-the-art named entity recognition model BIBREF14 and the end-to-end coreference resolution model BIBREF15 provided by AllenNLP BIBREF16 to annotate the crawled articles. Overall, we have collected 170K CNN/Daily Mail news articles with their named entities and coreference information annotated."
+      },
+      {
+        "id": 3,
+        "text": "Q. How many journal papers exist in the AA? How many main conference papers? How many workshop papers?"
+      },
+      {
+        "id": 4,
+        "text": "In particular, the training dataset contains 434 unique articles with duplicates. These articles have three reposts each on average, with the most reposted article appearing 45 times. If we take into account the labels of the reposted articles, we can see that if an article is reposted, it is more likely to be fake news. The number of fake news that have a duplicate in the training dataset are 1018 whereas, the number of articles with genuine content that have a duplicate article in the training set is 322. We detect the duplicates based on their titles as far as they are distinctive enough and the content is sometimes slightly modified when reposted."
+      },
+      {
+        "id": 5,
+        "text": "Our dataset source of news articles is described in BIBREF2. This dataset was built from two different sources, for the trusted news (real news) they sampled news articles from the English Gigaword corpus. For the false news, they collected articles from seven different unreliable news sites. These news articles include satires, hoaxes, and propagandas but not clickbaits. Since we are interested also in analyzing clickbaits, we slice a sample from an available clickbait dataset BIBREF33 that was originally collected from two sources: Wikinews articles' headlines and other online sites that are known to publish clickbaits. The satire, hoax, and propaganda news articles are considerably long (some of them reach the length of 5,000 words). This length could affect the quality of the analysis as we mentioned before. We focus on analyzing the initial part of the article. Our intuition is that it is where emotion-bearing words will be more frequent. Therefore, we shorten long news articles into a maximum length of N words (N=300). We choose the value of N based on the length of the shortest articles. Moreover, we process the dataset by removing very short articles, redundant articles or "
+      },
+      {
+        "id": 6,
+        "text": "Q. How many citations have the AA’ papers received? How is that distributed among the papers published in various decades?"
+      },
+      {
+        "id": 7,
+        "text": "We used an internal database that stores all articles written by journalists and ready to be published to collect the articles. From the database, we queried all articles that were published between 2017 and 2019. We filtered articles to be non-advertisement. We also filtered on the main sections so that the articles were not published under the sports and entertainment sections, which we assumed to be less political. After collecting, we found that a lot of the articles were published by several publishers, especially a large overlap existed between AD and ADR. To deal with the problem without losing many articles, we decided that articles that appeared in both AD and its regional publications belonged to AD. Therefore, articles were processed in the following steps:"
+      },
+      {
+        "id": 8,
+        "text": "The process assured that most of the articles are unique to one publisher. The only exceptions were the AD articles, of which some were also published by ADR. This is not ideal but acceptable as we show in the section UID8 that AD and ADR publishers would have the same partisanship labels. In the end, we have 103,812 articles."
+      },
+      {
+        "id": 9,
+        "text": "In recent years there has been a tendency towards attempting to combine several different types of features into one classifier or classifier ensemble. Many recent studies use readily available classifier implementations and simply report how well they worked with the feature set used in the context of their study. There are many methods presented in this article that are still not available as out of the box implementations, however. There are many studies which have not been re-evaluated at all, going as far back as BIBREF18 . Our hope is that this article will inspire new studies and many previously unseen ways of combining features and methods. In the following sections, the reviewed articles are grouped by the methods used for ."
+      }
+    ]
+  },
+  "silver": {
+    "answerable_from_candidates": false,
+    "answer": "The supplied candidates do not establish how many articles were used in the target paper.",
+    "evidence": [
+      {
+        "candidate_id": 0,
+        "grade": 1,
+        "quote": "we selected 70 news articles from Arabic WikiNews site",
+        "reason": "Provides an article count, but the candidates do not establish that this dataset belongs to the target paper."
+      },
+      {
+        "candidate_id": 2,
+        "grade": 1,
+        "quote": "Overall, we have collected 170K CNN/Daily Mail news articles",
+        "reason": "Provides a different dataset count without establishing its relevance to the target paper."
+      },
+      {
+        "candidate_id": 8,
+        "grade": 1,
+        "quote": "In the end, we have 103,812 articles.",
+        "reason": "Provides another article count, but there is insufficient context to link it to the target paper."
+      }
+    ],
+    "route": "expand_retrieval",
+    "confidence": 0.88,
+    "reasoning_summary": "Multiple candidates describe different article datasets with incompatible counts. The question and supplied context do not identify which dataset is intended, so selecting a count would be speculative."
+  },
+  "usage": {
+    "prompt_tokens": 1380,
+    "completion_tokens": 288,
+    "total_tokens": 1668,
+    "input_tokens": 1380,
+    "output_tokens": 288,
+    "reasoning_tokens": 69
+  },
+  "seconds": 8.86040140001569
+}

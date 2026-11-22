@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "status": "passed",
+  "checks": {
+    "web_model_port_governed": true,
+    "health_exposes_profile_and_backend": true,
+    "cpu_profile_explicitly_degrades_api": true,
+    "gateway_replay_disabled": true,
+    "workspace_basetemp_tests_passed": 33,
+    "tests_failed": 0
+  },
+  "environment_note": "The initial run had 19 pytest setup errors because the sandbox denied the user Temp directory; rerun with workspace basetemp passed all tests."
+}

@@ -1,0 +1,71 @@
+{
+  "schema_version": "researchclaw-budget-v2",
+  "model": "gpt-6.1-sol",
+  "provider_options": {
+    "stream": true,
+    "reasoning_effort": "low"
+  },
+  "turns": 3,
+  "total_tokens": 9643,
+  "call_ledger": [
+    {
+      "upper_tokens": 57927,
+      "max_output_tokens": 2500,
+      "status": "settled",
+      "provider_token_margin": 32768,
+      "call_id": "56f7d2d0da12414a8006aafb85de8757",
+      "node_run_id": null,
+      "started_at": 1795251568.8978882,
+      "usage": {
+        "prompt_tokens": 2815,
+        "completion_tokens": 82,
+        "total_tokens": 2897,
+        "input_tokens": 2815,
+        "output_tokens": 82
+      },
+      "actual_tokens": 2897
+    },
+    {
+      "upper_tokens": 59339,
+      "max_output_tokens": 2500,
+      "status": "settled",
+      "provider_token_margin": 32768,
+      "call_id": "7acdc04ffce04657a4a6f3c00e946cb2",
+      "node_run_id": null,
+      "started_at": 1795251578.9433744,
+      "usage": {
+        "prompt_tokens": 3035,
+        "completion_tokens": 41,
+        "total_tokens": 3076,
+        "input_tokens": 3035,
+        "output_tokens": 41,
+        "cached_tokens": 2816,
+        "prompt_tokens_details": {
+          "cached_tokens": 2816
+        },
+        "input_tokens_details": {
+          "cached_tokens": 2816
+        }
+      },
+      "actual_tokens": 3076
+    },
+    {
+      "upper_tokens": 60149,
+      "max_output_tokens": 2500,
+      "status": "settled",
+      "provider_token_margin": 32768,
+      "call_id": "b9a2cbb757944db1957d2f0bf43640fe",
+      "node_run_id": null,
+      "started_at": 1795251585.369302,
+      "usage": {
+        "prompt_tokens": 3147,
+        "completion_tokens": 523,
+        "total_tokens": 3670
+      },
+      "actual_tokens": 3670
+    }
+  ],
+  "token_cap": 360000,
+  "max_model_turns": 128,
+  "scopes": {}
+}

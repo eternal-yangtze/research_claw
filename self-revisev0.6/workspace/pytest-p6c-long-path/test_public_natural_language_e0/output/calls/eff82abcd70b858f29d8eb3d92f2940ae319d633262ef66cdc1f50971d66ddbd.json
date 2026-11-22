@@ -1,0 +1,12 @@
+{
+  "parsed": {
+    "retrieval_query": "time series anomaly detection",
+    "preserved_constraints": [
+      "time series"
+    ]
+  },
+  "usage": {
+    "total_tokens": 100
+  },
+  "request_hash": "eff82abcd70b858f29d8eb3d92f2940ae319d633262ef66cdc1f50971d66ddbd"
+}

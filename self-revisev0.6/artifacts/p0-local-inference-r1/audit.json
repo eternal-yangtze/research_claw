@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "task_id": "p0-local-inference-r1",
+  "checks": {
+    "three_real_runs": true,
+    "model_and_runtime_identity_stable": true,
+    "all_schema_valid": true,
+    "deterministic_structured_output_for_fixed_case": true,
+    "all_failure_cases_bounded": true,
+    "missing_model_does_not_create_output": true,
+    "tests_pass": true,
+    "v05_gpu_manifest_still_matches_frozen_hash": true,
+    "no_gpu_backend_used": true
+  },
+  "passed": true,
+  "recomputed_from": [
+    "workspace/p0-local-inference-r1/real-probe-1.json",
+    "workspace/p0-local-inference-r1/real-probe-2.json",
+    "workspace/p0-local-inference-r1/real-probe-3.json",
+    "workspace/p0-local-inference-r1/failure-cases.json",
+    "artifacts/p0-local-inference-r1/tests.xml"
+  ]
+}

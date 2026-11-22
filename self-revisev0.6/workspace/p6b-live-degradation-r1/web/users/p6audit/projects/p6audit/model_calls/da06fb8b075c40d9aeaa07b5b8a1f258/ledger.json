@@ -1,0 +1,25 @@
+{
+  "schema_version": "researchclaw-budget-v2",
+  "model": "gpt-6.1-sol",
+  "provider_options": {
+    "stream": true,
+    "reasoning_effort": "low"
+  },
+  "turns": 1,
+  "total_tokens": 57597,
+  "call_ledger": [
+    {
+      "upper_tokens": 57597,
+      "max_output_tokens": 2500,
+      "status": "reserved",
+      "provider_token_margin": 32768,
+      "call_id": "a2460c51c46946aaa9f3834f03ad1d9a",
+      "node_run_id": null,
+      "started_at": 1795249727.7170405,
+      "error": "RuntimeError: model backend degraded: backend_not_enabled; plan=persist_evidence_packet,resume_when_backend_available"
+    }
+  ],
+  "token_cap": 360000,
+  "max_model_turns": 128,
+  "scopes": {}
+}

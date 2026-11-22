@@ -1,0 +1,28 @@
+{
+  "schema_version": "researchclaw-budget-v2",
+  "model": "GovernedModelPort",
+  "provider_options": {
+    "stream": false,
+    "reasoning_effort": null
+  },
+  "turns": 1,
+  "total_tokens": 10,
+  "call_ledger": [
+    {
+      "upper_tokens": 57559,
+      "max_output_tokens": 2500,
+      "status": "settled",
+      "provider_token_margin": 32768,
+      "call_id": "c90fc1d793b841ea82f1b42a7df5d12d",
+      "node_run_id": null,
+      "started_at": 1795256539.396977,
+      "usage": {
+        "total_tokens": 10
+      },
+      "actual_tokens": 10
+    }
+  ],
+  "token_cap": 360000,
+  "max_model_turns": 128,
+  "scopes": {}
+}

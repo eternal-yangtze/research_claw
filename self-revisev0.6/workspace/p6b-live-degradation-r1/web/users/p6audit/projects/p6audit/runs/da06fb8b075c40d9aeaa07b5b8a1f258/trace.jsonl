@@ -1,0 +1,3 @@
+{"timestamp": "2026-11-21T08:28:47.477100+00:00", "run_id": "da06fb8b075c40d9aeaa07b5b8a1f258", "session_id": "2d772142be544b7fbc89ef29b9521f48", "event": "agent.started", "payload": {"engine": "langgraph-single-v1"}}
+{"timestamp": "2026-11-21T08:28:47.655880+00:00", "run_id": "da06fb8b075c40d9aeaa07b5b8a1f258", "session_id": "2d772142be544b7fbc89ef29b9521f48", "event": "agent.model.started", "payload": {"role": "ResearchAgent", "call": 1}}
+{"timestamp": "2026-11-21T08:28:47.793518+00:00", "run_id": "da06fb8b075c40d9aeaa07b5b8a1f258", "session_id": "2d772142be544b7fbc89ef29b9521f48", "event": "agent.interrupted", "payload": {"error_type": "RuntimeError", "reason": "model backend degraded: backend_not_enabled; plan=persist_evidence_packet,resume_when_backend_available"}}

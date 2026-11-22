@@ -1,0 +1,35 @@
+{
+  "turns": 2,
+  "total_tokens": 100,
+  "call_ledger": [
+    {
+      "upper_tokens": 4443,
+      "max_output_tokens": 100,
+      "status": "settled",
+      "role": "planner",
+      "input_hash": "47a61ca7baa4eef77d026290e9ba2c9ef037dd4b47a726fc4825ee0b492c2893",
+      "started_at": 1795256055.7479358,
+      "usage": {
+        "total_tokens": 50
+      },
+      "actual_tokens": 50,
+      "wall_seconds": 0.0
+    },
+    {
+      "upper_tokens": 4443,
+      "max_output_tokens": 100,
+      "status": "settled",
+      "role": "planner",
+      "input_hash": "3d8789452795d61b695447e25cab80f4a61fb6f9b3f18698e30c0b84eb67a4f0",
+      "started_at": 1795256055.7912192,
+      "usage": {
+        "total_tokens": 50
+      },
+      "actual_tokens": 50,
+      "wall_seconds": 0.015
+    }
+  ],
+  "cache_hits": 1,
+  "token_cap": 50000,
+  "wall_seconds": 0.0
+}

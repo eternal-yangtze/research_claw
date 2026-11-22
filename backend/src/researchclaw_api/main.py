@@ -12,6 +12,8 @@ import secrets
 import time
 import uuid
 import threading
+from collections import deque
+from typing import Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
@@ -37,6 +39,8 @@ class Chat(BaseModel):
     project_id: str = Field(default='default', pattern=r'^[a-zA-Z0-9_-]{1,64}$')
     session_id: str | None = Field(default=None, pattern=r'^[a-f0-9]{32}$')
     request_id: str | None = Field(default=None, pattern=r'^[a-zA-Z0-9_-]{8,64}$')
+    mode: Literal['conversation','single_paper_review','cross_paper_synthesis',
+                  'experiment_design','coding_handoff'] = 'conversation'
 
 
 class SessionEdit(BaseModel):
@@ -83,7 +87,7 @@ def tail_text(path, limit):
         return stream.read(limit).decode('utf-8',errors='replace')
 
 
-def create_app(*, workspace=None, model_factory=None, password=None, secret=None):
+def create_app(*, workspace=None, model_factory=None, password=None, secret=None, inference_gateway=None):
     load_dotenv(PROJECT_ROOT / '.env.web', override=False)
     load_project_env()
     from researchclaw.core.postgres import preflight
@@ -117,11 +121,26 @@ def create_app(*, workspace=None, model_factory=None, password=None, secret=None
                        allow_methods=['GET', 'POST'], allow_headers=['Content-Type', 'Authorization'])
     app.state.store = store
     app.state.queue = queue
+    from researchclaw.inference import (BackendPolicy, GovernedBackend, GovernedModelPort,
+        InferenceGateway, ModelBackend, ServiceProfile)
+    if inference_gateway is None:
+        profile=ServiceProfile(os.getenv('RESEARCHCLAW_INFERENCE_PROFILE','api_enhanced'))
+        api=GovernedBackend(ModelBackend.EXTERNAL_API,BackendPolicy(
+            concurrency=int(os.getenv('RESEARCHCLAW_API_CONCURRENCY','2')),
+            queue_capacity=int(os.getenv('RESEARCHCLAW_API_QUEUE_CAPACITY','8')),
+            queue_timeout_seconds=float(os.getenv('RESEARCHCLAW_API_QUEUE_TIMEOUT','30')),
+            failure_threshold=int(os.getenv('RESEARCHCLAW_API_FAILURE_THRESHOLD','3')),
+            cooldown_seconds=float(os.getenv('RESEARCHCLAW_API_CIRCUIT_COOLDOWN','30'))))
+        inference_gateway=InferenceGateway(profile,{ModelBackend.EXTERNAL_API:api})
+    app.state.inference_gateway=inference_gateway
+    app.state.inference_traces=deque(maxlen=200)
     cancellations = {}
     from .actions import ActionStore
     actions = ActionStore(store)
-    from .accounts import Accounts, Registration
+    from .accounts import Accounts, AlertDecision, Registration, UserPolicy
     accounts = Accounts(store)
+    accounts.bootstrap_admin(os.getenv('RESEARCHCLAW_ADMIN_USER_ID') or None)
+    from .research_context import register_research_context_routes
 
     @app.middleware('http')
     async def origin_guard(request, call_next):
@@ -139,6 +158,7 @@ def create_app(*, workspace=None, model_factory=None, password=None, secret=None
             owner = claims['sub']
             if not re.fullmatch(USER_ID_PATTERN, owner) or owner in {'.', '..'}:
                 raise ValueError('Invalid owner')
+            accounts.require_active(owner)
             return owner
         except (jwt.PyJWTError, ValueError):
             raise HTTPException(401, 'Login required')
@@ -148,9 +168,14 @@ def create_app(*, workspace=None, model_factory=None, password=None, secret=None
             raise HTTPException(422, 'Invalid project ID')
         return store.root / 'users' / owner / 'projects' / identity
 
+    register_research_context_routes(app,store,current_user,project)
+
     @app.get('/api/v1/health')
     def health():
-        return {'status': 'ok', 'service': 'backend'}
+        return {'status': 'ok', 'service': 'backend','inference_profile':inference_gateway.profile.value,
+                'model_backends':{backend.value: {**governed.health(),
+                    'enabled_by_profile':backend in inference_gateway.PROFILE_BACKENDS[inference_gateway.profile]}
+                    for backend,governed in inference_gateway.backends.items()}}
 
     @app.get('/api/v1/ready')
     def ready():
@@ -169,25 +194,54 @@ def create_app(*, workspace=None, model_factory=None, password=None, secret=None
         legacy = os.getenv('RESEARCHCLAW_ALLOW_LEGACY_LOGIN', '0') == '1'
         if not (verified is True or (verified is None and legacy and secrets.compare_digest(body.password.encode(), password.encode()))):
             raise HTTPException(401, 'Invalid credentials')
+        account = accounts.require_active(body.user_id)
         token = jwt.encode({'sub': body.user_id, 'iss': 'researchclaw',
                             'exp': datetime.now(timezone.utc) + timedelta(hours=8)}, secret, algorithm='HS256')
         response.set_cookie('researchclaw_session', token, httponly=True, samesite='strict',
             secure=os.getenv('RESEARCHCLAW_SECURE_COOKIE', '0') == '1', path='/api', max_age=28800)
-        return {'user_id': body.user_id}
+        return {'user_id': body.user_id, 'role': account['role']}
 
     @app.post('/api/v1/auth/register', status_code=201)
     def register(body: Registration):
         accounts.register(body, password)
+        accounts.bootstrap_admin(os.getenv('RESEARCHCLAW_ADMIN_USER_ID') or None)
         return {'user_id': body.user_id, 'status': 'registered'}
 
     @app.post('/api/v1/auth/claim-history', status_code=201)
     def claim_history(body: Registration):
         accounts.claim(body, password)
+        accounts.bootstrap_admin(os.getenv('RESEARCHCLAW_ADMIN_USER_ID') or None)
         return {'user_id': body.user_id, 'status': 'claimed'}
 
     @app.get('/api/v1/auth/me')
     def me(owner=Depends(current_user)):
-        return {'user_id': owner}
+        account = accounts.account(owner)
+        return {'user_id': owner, 'role': account['role'], 'status': account['status']}
+
+    def administrator(owner=Depends(current_user)):
+        account = accounts.account(owner)
+        if not account or account['role'] != 'admin':
+            raise HTTPException(403, 'Administrator access required')
+        return owner
+
+    @app.get('/api/v1/admin/users')
+    def admin_users(_administrator=Depends(administrator)):
+        return accounts.users()
+
+    @app.post('/api/v1/admin/users/{user_id}')
+    def admin_user_policy(user_id: str, body: UserPolicy, owner=Depends(administrator)):
+        if user_id == owner and body.status == 'suspended':
+            raise HTTPException(409, 'An administrator cannot suspend the active administrator account')
+        return accounts.update_policy(user_id, body)
+
+    @app.get('/api/v1/admin/gateway-alerts')
+    def admin_gateway_alerts(_administrator=Depends(administrator)):
+        return accounts.alerts()
+
+    @app.post('/api/v1/admin/gateway-alerts/{alert_id}/decision')
+    def admin_gateway_decision(alert_id: str, body: AlertDecision, owner=Depends(administrator)):
+        accounts.decide_alert(alert_id, owner, body.approve)
+        return {'status': 'approved' if body.approve else 'rejected'}
 
     @app.post('/api/v1/auth/logout')
     def logout(response: Response):
@@ -218,6 +272,9 @@ def create_app(*, workspace=None, model_factory=None, password=None, secret=None
                 timeout=float(os.getenv('RESEARCHCLAW_WEB_MODEL_TIMEOUT_SECONDS', '240')),
                 reasoning_effort=os.getenv('RESEARCHCLAW_WEB_REASONING_EFFORT', 'low') or None,
                 stream=os.getenv('RESEARCHCLAW_WEB_MODEL_STREAM', '1') == '1')
+            inner=GovernedModelPort(inner,inference_gateway,request_id=run_id,
+                timeout_seconds=float(os.getenv('RESEARCHCLAW_WEB_MODEL_TIMEOUT_SECONDS','240')),
+                trace_sink=app.state.inference_traces.append)
             token_cap=int(os.getenv('RESEARCHCLAW_WEB_TOKEN_BUDGET', '360000'))
             ledger_path=research.workspace/'model_calls'/run_id/'ledger.json'
             if resume and ledger_path.is_file():
@@ -256,9 +313,10 @@ def create_app(*, workspace=None, model_factory=None, password=None, secret=None
             records=store.message_records(session_id,owner,body.project_id)
             # The current user message was persisted at run admission.
             tool_headroom = min(4096, window // 4)
+            profile=store.profile_entries(owner,body.project_id)
             messages,context_stats=ContextBuilder(window=window,reserve=2048 + tool_headroom).build(records[:-1],body.message,
                 state=store.state(session_id,owner,body.project_id),
-                memories=store.memories(owner,body.project_id,body.message,source_session=session_id),tools=tools,
+                memories=store.memories(owner,body.project_id,body.message,source_session=session_id),profiles=profile,tools=tools,
                 policy=agent.role+'\n'+agent.instructions)
             context_stats['tool_headroom_reserved'] = tool_headroom
             original_count=len(messages)
@@ -288,6 +346,7 @@ def create_app(*, workspace=None, model_factory=None, password=None, secret=None
                 journal=journal, artifact_root=context_dir,
                 timeout_seconds=agent_timeout,
                 recovery_scope=lambda:recovery_scope(session_id,owner,body.project_id)).run(session,body.message,run_id,
+                    task_mode=body.mode,
                     resume=resume,
                     cancellation=cancellations.get(run_id))
             context_stats['model_calls']=model.stats
@@ -323,6 +382,12 @@ def create_app(*, workspace=None, model_factory=None, password=None, secret=None
                 ContextBuilder(window=int(os.getenv('RESEARCHCLAW_CONTEXT_WINDOW','16384'))).build([],body.message)
             except ValueError as error:
                 raise HTTPException(413,str(error))
+            accounts.admit_request(owner)
+            concurrency = 1 + sum(
+                int(health.get('active', 0)) + int(health.get('waiting', 0))
+                for health in (backend.health() for backend in inference_gateway.backends.values()))
+            threshold = int(os.getenv('RESEARCHCLAW_ADMIN_ALERT_CONCURRENCY', '2'))
+            accounts.alert_overload(owner, concurrency, threshold)
             accepted=store.create_run(run_id, session_id, owner, body.project_id, bool(body.session_id),body.message,
                 durable_payload={'body':body.model_dump(),'owner':owner} if queue else None,request_key=body.request_id)
             if accepted!=run_id:

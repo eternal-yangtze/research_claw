@@ -73,6 +73,43 @@ appropriate. Once task/method/evaluation excerpts are sufficient, synthesize; do
 exhaustive proof of a negative across the whole library.
 """
 
+RESEARCH_MODES = {
+    'conversation': {
+        'requires_evidence': False,
+        'contract': 'Answer the request and distinguish sources, assumptions, and unexecuted experiments.',
+    },
+    'single_paper_review': {
+        'requires_evidence': True,
+        'contract': 'Deep-read only the identified paper; support scientific claims with exact paper-content excerpts and state coverage gaps.',
+    },
+    'cross_paper_synthesis': {
+        'requires_evidence': True,
+        'contract': 'Compare multiple papers using exact paper-content excerpts; separate agreement, conflict, and missing evidence.',
+    },
+    'experiment_design': {
+        'requires_evidence': True,
+        'contract': 'Cite literature-derived premises; label user constraints, derived choices, hypotheses, and every unexecuted experiment explicitly.',
+    },
+    'coding_handoff': {
+        'requires_evidence': False,
+        'contract': 'Produce an implementation handoff with requirements, provenance, acceptance tests, and no claim that unrun code or experiments succeeded.',
+    },
+}
+
+def parse_candidate(text):
+    cleaned=re.sub(r'^```(?:json)?\s*|\s*```$','',text.strip())
+    try:return json.loads(cleaned)
+    except ValueError:pass
+    # Some providers prepend one sentence before the required JSON. Accept it
+    # only when a complete JSON object occupies the remaining response.
+    start=cleaned.find('{')
+    if start>=0:
+        try:
+            value,end=json.JSONDecoder().raw_decode(cleaned[start:])
+            if not cleaned[start+end:].strip() and isinstance(value,dict):return value
+        except ValueError:pass
+    return {'status':'complete','answer':text,'citations':[]}
+
 
 def schema(name,description,properties,required):
     return {'type':'function','function':{'name':name,'description':description,
@@ -107,11 +144,14 @@ class LangGraphResearchAgent:
         self.max_model_calls,self.max_tool_calls,self.timeout_seconds=max_model_calls,max_tool_calls,timeout_seconds
         self.recovery_scope=recovery_scope
 
-    def run(self,session,user_message,run_id=None,*,resume=False,cancellation=None):
+    def run(self,session,user_message,run_id=None,*,task_mode='conversation',resume=False,cancellation=None):
         from langgraph.graph import StateGraph, START, END
         from langgraph.checkpoint.postgres import PostgresSaver
         run_id=run_id or uuid.uuid4().hex
-        binding=digest([session.session_id,session.metadata,session.messages,user_message])
+        if task_mode not in RESEARCH_MODES:
+            raise ValueError('Unsupported research task mode')
+        mode_contract=RESEARCH_MODES[task_mode]
+        binding=digest([session.session_id,session.metadata,session.messages,user_message,task_mode])
         limits={'model':self.max_model_calls,'tools':self.max_tool_calls,'seconds':self.timeout_seconds}
         old=self.journal.load(run_id)
         saved=json.loads(old['payload']) if old else None
@@ -139,14 +179,16 @@ class LangGraphResearchAgent:
         agent=AgentSpec(WORKER,POLICY,tuple(t for t in SAFE_TOOLS if self.registry.get(t)),max_tokens=2500)
         catalog={s.name:s for s in self.registry.visible(agent)}
         default=dict(id='t1',goal=user_message,depends_on=[],allowed_tools=list(catalog),
-                     acceptance_criteria=['Answer the current request; distinguish sources, assumptions and unexecuted experiments'],requires_evidence=False)
+                     acceptance_criteria=[mode_contract['contract'],
+                         'Structure the answer as supported facts, user context, derived claims, hypotheses, unexecuted experiments, and uncertainties; omit empty sections.'],
+                     requires_evidence=mode_contract['requires_evidence'])
         state=saved or dict(engine='langgraph-single-v1',recovery_version=1,limits=limits,phase='reason',status='executing',
             tasks={'t1':dict(task=default,status='ready',observations=[])},order=['t1'],current='t1',
             observations=[],messages=[{'role':'system','content':POLICY},{'role':'user','content':json.dumps({
                 'user':user_message,'context':session.messages,'current_task':default},ensure_ascii=False)}],
             tool_queue=[],model_calls=0,tool_calls=0,usage={},events=[],replans=0,validation_failures=0,
             input_snapshot=dict(session_id=session.session_id,task_id=session.task_id,messages=session.messages.copy(),
-                metadata=session.metadata.copy(),user_message=user_message))
+                metadata=session.metadata.copy(),user_message=user_message,task_mode=task_mode))
         started=time.monotonic()-state.get('elapsed_seconds',0)
         if saved:
             state['recovery_count']=state.get('recovery_count',0)+1
@@ -213,10 +255,7 @@ class LangGraphResearchAgent:
                 state['tool_queue']=[dict(id=c.call_id,tool=c.name,arguments=c.arguments) for c in turn.tool_calls]
                 state['phase']='tools'
             else:
-                try:
-                    candidate=json.loads(re.sub(r'^```(?:json)?\s*|\s*```$','',turn.text.strip()))
-                except ValueError:
-                    candidate={'status':'complete','answer':turn.text,'citations':[]}
+                candidate=parse_candidate(turn.text)
                 state['candidate']=candidate
                 state['phase']='validate'
             save('model.completed')
@@ -238,6 +277,8 @@ class LangGraphResearchAgent:
                         if state['replans']>=2:
                             raise ValueError('One initial explicit graph and one local replan allowed')
                         ordered=validate_plan({'mode':'tasks','tasks':args['tasks']},catalog)
+                        if mode_contract['requires_evidence'] and any(not task['requires_evidence'] for task in ordered):
+                            raise ValueError(f'{task_mode} tasks cannot disable required paper evidence')
                         existing={i:e for i,e in state['tasks'].items() if e['status']=='accepted'}
                         contracts={t['id']:t for t in ordered}
                         if any(contracts.get(i)!=e['task'] for i,e in existing.items()):

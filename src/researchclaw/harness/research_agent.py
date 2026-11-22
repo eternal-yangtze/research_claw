@@ -26,7 +26,8 @@ WORKER = "ResearchWorker"
 RECOVERY_READS = frozenset({"search_knowledge", "get_chunk", "retrieve_evidence",
     "answer_with_evidence", "search_papers", "build_search_queries",
     "mcp_read_chunk", "mcp_paper_metadata", "get_paper_references", "inspect_paper_library", "read_session_state",
-    "search_conversation_history", "read_conversation_message", "read_context_artifact"})
+    "search_conversation_history", "read_conversation_message", "read_context_artifact",
+    "search_research_context", "read_research_profile"})
 
 
 class HarnessLimitError(BudgetAdmissionError):
@@ -40,6 +41,7 @@ SAFE_TOOLS = (
     "search_skills", "load_skill", "invoke_skill", "request_action",
     "read_session_state", "update_session_state", "propose_user_memory", "recall_user_memory",
     "search_conversation_history", "read_conversation_message", "read_context_artifact",
+    "search_research_context", "read_research_profile", "propose_research_profile_update",
 )
 COMMON = (
     "You are part of ResearchClaw, a conversational master's research assistant. "

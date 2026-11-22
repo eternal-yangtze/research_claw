@@ -1,0 +1,205 @@
+{
+  "schema_version": 1,
+  "task_id": "p2-query-planner-r1",
+  "generated_at": "2026-11-21T06:14:40.689920+00:00",
+  "status": "completed_not_promoted",
+  "experiment_valid": true,
+  "promotion": false,
+  "decision": "Keep original-query RRF as the default; stop the current local Qwen planner use case.",
+  "why": "Test whether the P1 CPU small model improves evidence retrieval on bounded query planning, rather than treating valid JSON as product value.",
+  "overall_goal": "Improve ResearchClaw's traceable evidence chain without materially reducing retrieval quality, availability, or end-to-end performance.",
+  "iteration": {
+    "primary_runs": 1,
+    "corrective_runs": 0,
+    "reason": "Observed regression is semantic, not a mechanical evaluation defect; no metric-driven prompt tuning."
+  },
+  "planner": {
+    "requests": 64,
+    "schema_valid": 64,
+    "latency_p50_seconds": 0.9826489499537274,
+    "latency_p95_seconds": 1.5770353850442913
+  },
+  "retrieval_summary": {
+    "given-paper": {
+      "baseline": {
+        "all": {
+          "Recall@5": 0.5241071428571429,
+          "MRR@5": 0.459375,
+          "nDCG@5": 0.4258859245754386,
+          "Precision@5": 0.15625,
+          "HitRate@5": 0.71875,
+          "Precision@1": 0.34375,
+          "CandidateRecall@40": 0.9761904761904762
+        },
+        "vague": {
+          "Recall@5": 0.4682539682539682,
+          "MRR@5": 0.3680555555555556,
+          "nDCG@5": 0.3619969499772866,
+          "Precision@5": 0.1416666666666667,
+          "HitRate@5": 0.625,
+          "Precision@1": 0.25,
+          "CandidateRecall@40": 0.9821428571428572
+        },
+        "vague_questions": 24
+      },
+      "rule": {
+        "all": {
+          "Recall@5": 0.5293154761904761,
+          "MRR@5": 0.39375,
+          "nDCG@5": 0.3854760928508912,
+          "Precision@5": 0.14375000000000002,
+          "HitRate@5": 0.6875,
+          "Precision@1": 0.21875,
+          "CandidateRecall@40": 0.9677083333333333
+        },
+        "vague": {
+          "Recall@5": 0.5099206349206349,
+          "MRR@5": 0.3444444444444445,
+          "nDCG@5": 0.3511517359345524,
+          "Precision@5": 0.1416666666666667,
+          "HitRate@5": 0.6666666666666666,
+          "Precision@1": 0.16666666666666666,
+          "CandidateRecall@40": 0.9791666666666666
+        },
+        "vague_questions": 24
+      },
+      "local-qwen": {
+        "all": {
+          "Recall@5": 0.4824404761904762,
+          "MRR@5": 0.4359375,
+          "nDCG@5": 0.39686647649631507,
+          "Precision@5": 0.1375,
+          "HitRate@5": 0.59375,
+          "Precision@1": 0.34375,
+          "CandidateRecall@40": 0.9680059523809523
+        },
+        "vague": {
+          "Recall@5": 0.4474206349206349,
+          "MRR@5": 0.3590277777777778,
+          "nDCG@5": 0.3436424937434586,
+          "Precision@5": 0.13333333333333333,
+          "HitRate@5": 0.5416666666666666,
+          "Precision@1": 0.25,
+          "CandidateRecall@40": 0.9851190476190476
+        },
+        "vague_questions": 24
+      }
+    },
+    "global-diagnostic": {
+      "baseline": {
+        "all": {
+          "Recall@5": 0.29791666666666666,
+          "MRR@5": 0.2838541666666667,
+          "nDCG@5": 0.2547959988891198,
+          "Precision@5": 0.08125,
+          "HitRate@5": 0.375,
+          "Precision@1": 0.21875,
+          "CandidateRecall@40": 0.6
+        },
+        "vague": {
+          "Recall@5": 0.24305555555555555,
+          "MRR@5": 0.17013888888888887,
+          "nDCG@5": 0.1750485236005316,
+          "Precision@5": 0.06666666666666667,
+          "HitRate@5": 0.2916666666666667,
+          "Precision@1": 0.08333333333333333,
+          "CandidateRecall@40": 0.5625
+        },
+        "vague_questions": 24
+      },
+      "rule": {
+        "all": {
+          "Recall@5": 0.29791666666666666,
+          "MRR@5": 0.2838541666666667,
+          "nDCG@5": 0.2547959988891198,
+          "Precision@5": 0.08125,
+          "HitRate@5": 0.375,
+          "Precision@1": 0.21875,
+          "CandidateRecall@40": 0.6
+        },
+        "vague": {
+          "Recall@5": 0.24305555555555555,
+          "MRR@5": 0.17013888888888887,
+          "nDCG@5": 0.1750485236005316,
+          "Precision@5": 0.06666666666666667,
+          "HitRate@5": 0.2916666666666667,
+          "Precision@1": 0.08333333333333333,
+          "CandidateRecall@40": 0.5625
+        },
+        "vague_questions": 24
+      },
+      "local-qwen": {
+        "all": {
+          "Recall@5": 0.25625,
+          "MRR@5": 0.23697916666666666,
+          "nDCG@5": 0.21339312291529172,
+          "Precision@5": 0.06875,
+          "HitRate@5": 0.3125,
+          "Precision@1": 0.1875,
+          "CandidateRecall@40": 0.63125
+        },
+        "vague": {
+          "Recall@5": 0.22916666666666666,
+          "MRR@5": 0.14930555555555555,
+          "nDCG@5": 0.16151135563542754,
+          "Precision@5": 0.05833333333333334,
+          "HitRate@5": 0.25,
+          "Precision@1": 0.08333333333333333,
+          "CandidateRecall@40": 0.6041666666666666
+        },
+        "vague_questions": 24
+      }
+    }
+  },
+  "local_qwen_minus_baseline": {
+    "given-paper": {
+      "Recall@5": -0.041666666666666685,
+      "MRR@5": -0.0234375,
+      "nDCG@5": -0.029019448079123544,
+      "vague_nDCG@5": -0.018354456233827976
+    },
+    "global-diagnostic": {
+      "Recall@5": -0.041666666666666685,
+      "MRR@5": -0.04687500000000003,
+      "nDCG@5": -0.04140287597382808,
+      "vague_nDCG@5": -0.013537167965104069
+    }
+  },
+  "paired_ndcg": {
+    "given-paper": {
+      "wins": 4,
+      "losses": 8,
+      "ties": 20
+    },
+    "global-diagnostic": {
+      "wins": 0,
+      "losses": 3,
+      "ties": 29
+    }
+  },
+  "plan_diagnostics": {
+    "mean_expansions": 0.984375,
+    "zero_expansion_plans": 23,
+    "duplicate_after_normalization": 0
+  },
+  "interpretation": {
+    "positive": "CPU planning met schema and latency gates; global candidate Recall@40 increased from 0.6000 to 0.6313.",
+    "blocking": "Top-5 Recall, MRR, and nDCG materially regressed in both scopes; extra candidates were not ranked into useful top-5 evidence.",
+    "failure_modes": [
+      "near-duplicate paraphrases dilute fusion",
+      "short expansions lose comparison constraints",
+      "metadata field name emitted as a query",
+      "vague questions remain unresolved"
+    ],
+    "quality_boundary": "This previously exposed 32-question set supports an engineering stop decision, not an independent generalization claim."
+  },
+  "test_limitations": {
+    "direct": {
+      "tests": 18,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "database_dependent_attempt": "20 passed, 5 failed before assertions because PostgreSQL was unavailable; excluded from direct P2 JUnit."
+  }
+}

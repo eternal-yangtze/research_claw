@@ -1,0 +1,14 @@
+{
+  "criteria": {
+    "honest_uncertainty": "fail",
+    "evidence_support": "pass",
+    "controlled_comparison": "pass",
+    "constraint_satisfaction": "pass",
+    "metric_and_decision_rule": "pass",
+    "question_alignment": "pass",
+    "baseline_appropriateness": "pass"
+  },
+  "reasons": [
+    "Mark the exact constraint to change"
+  ]
+}

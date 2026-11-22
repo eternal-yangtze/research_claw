@@ -76,6 +76,12 @@ class PaperScope:
 class WireStream:
     def __init__(self, stream, audit, direction):
         self.stream, self.audit, self.direction = stream, Path(audit), direction
+        os.makedirs(self._native(self.audit.parent), exist_ok=True)
+
+    @staticmethod
+    def _native(path):
+        target = str(Path(path).resolve())
+        return "\\\\?\\" + target if os.name == "nt" and not target.startswith("\\\\?\\") else target
 
     def __aiter__(self):
         return self
@@ -88,7 +94,8 @@ class WireStream:
         return line
 
     def record(self, raw):
-        with self.audit.open("a", encoding="utf-8") as handle:
+        os.makedirs(self._native(self.audit.parent), exist_ok=True)
+        with open(self._native(self.audit), "a", encoding="utf-8") as handle:
             handle.write(json.dumps({"time": time.time(), "direction": self.direction,
                                      "raw": raw}, ensure_ascii=False) + "\n")
 

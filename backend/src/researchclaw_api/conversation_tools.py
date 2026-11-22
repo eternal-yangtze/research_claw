@@ -2,7 +2,7 @@
 from researchclaw.harness.runtime import ToolSpec, ToolRisk
 
 
-CONVERSATION_TOOLS=('read_session_state','update_session_state','propose_user_memory','recall_user_memory','search_conversation_history','read_conversation_message','read_context_artifact')
+CONVERSATION_TOOLS=('read_session_state','update_session_state','propose_user_memory','recall_user_memory','search_conversation_history','read_conversation_message','read_context_artifact','search_research_context','read_research_profile','propose_research_profile_update')
 
 
 def register_conversation_tools(registry,store,session_id,owner,project,agent_name,artifact_root=None):
@@ -52,3 +52,13 @@ def register_conversation_tools(registry,store,session_id,owner,project,agent_na
         return dict(sha256=sha256,content=content[offset:offset+4000],offset=offset,has_more=offset+4000<len(content))
     register('read_context_artifact','Read a paginated externalized tool observation by SHA256 from THIS run; cannot read arbitrary files.',
              {'sha256':{'type':'string'},'offset':{'type':'integer'}},['sha256'],read_artifact,True)
+    register('search_research_context','Search this user/project private long-form research viewpoints. Results are user context, NOT paper evidence; cite document/chunk provenance when describing the user viewpoint.',
+             {'query':{'type':'string'},'limit':{'type':'integer','minimum':1,'maximum':20},'document_id':{'type':'string'}},['query'],
+             lambda query,limit=8,document_id=None:store.search_research_context(owner,project,query,limit,document_id),True)
+    register('read_research_profile','Read user-confirmed cross-session research profile: current idea, constraints, designs and representative results. Profile is user/project state, never scientific evidence.',{},[],
+             lambda:store.profile_entries(owner,project),True)
+    register('propose_research_profile_update','Propose a versioned cross-session research profile update. It remains inactive until the user confirms it. Never infer an experiment result; preserve metrics and source wording exactly.',
+             {'category':{'type':'string','enum':['initial_idea','current_idea','constraint','experiment_design','experiment_result','research_decision','coding_handoff']},
+              'key':{'type':'string'},'content':{'type':'string'},'source_document':{'type':'string'}},['category','key','content'],
+             lambda category,key,content,source_document=None:{'id':store.save_profile_entry(owner,project,category,key,content,source_session=session_id,
+                 source_message=next((m['id'] for m in reversed(store.message_records(session_id,owner,project)) if m.get('role')=='user'),None),source_document=source_document,explicit=False),'status':'proposed'},False)

@@ -72,6 +72,29 @@ CREATE TABLE conversation_dependencies (
  PRIMARY KEY(session,source), CHECK(session<>source));
 ''')
         self.database.migrate('004-message-token-count','ALTER TABLE conversation_messages ADD COLUMN token_count INTEGER;')
+        self.database.migrate('016-research-context-profile','''
+CREATE TABLE research_context_documents (
+ id TEXT PRIMARY KEY, owner TEXT NOT NULL, project TEXT NOT NULL,
+ source_session TEXT REFERENCES sessions(id) ON DELETE SET NULL,
+ filename TEXT NOT NULL, media_type TEXT NOT NULL, content_hash TEXT NOT NULL,
+ extracted_text TEXT NOT NULL, characters INTEGER NOT NULL,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT now(), UNIQUE(owner,project,content_hash));
+CREATE TABLE research_context_chunks (
+ id TEXT PRIMARY KEY, document_id TEXT NOT NULL REFERENCES research_context_documents(id) ON DELETE CASCADE,
+ ordinal INTEGER NOT NULL, heading TEXT NOT NULL DEFAULT '', text TEXT NOT NULL,
+ UNIQUE(document_id,ordinal));
+CREATE TABLE research_profile_entries (
+ id TEXT PRIMARY KEY, owner TEXT NOT NULL, project TEXT NOT NULL,
+ category TEXT NOT NULL, profile_key TEXT NOT NULL, content TEXT NOT NULL,
+ status TEXT NOT NULL CHECK(status IN ('proposed','active','superseded','deleted')),
+ version INTEGER NOT NULL DEFAULT 1, supersedes TEXT,
+ source_session TEXT REFERENCES sessions(id) ON DELETE SET NULL,
+ source_message TEXT REFERENCES conversation_messages(id) ON DELETE SET NULL,
+ source_document TEXT REFERENCES research_context_documents(id) ON DELETE SET NULL,
+ method TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now());
+CREATE INDEX research_context_scope ON research_context_documents(owner,project,created_at);
+CREATE INDEX research_profile_scope ON research_profile_entries(owner,project,status,category,profile_key);
+''')
         with self.connect() as db:
             for row in db.execute('SELECT id,messages,memory,owner,project FROM sessions FOR UPDATE').fetchall():
                 messages = json.loads(row['messages'])
@@ -188,6 +211,80 @@ CREATE TABLE conversation_dependencies (
             rows=[r for r in rows if r['relevance'] or r['kind'] in {'profile','constraint'}]
         rows.sort(key=lambda r:(-r['relevance'],-r['created']))
         return rows[:limit]
+
+    def save_research_document(self, owner, project, filename, media_type, content_hash, text, chunks, source_session=None):
+        if source_session is not None:
+            with self.connect() as db:
+                self._owned(db,source_session,owner,project)
+        identity=uuid.uuid4().hex
+        with self.connect() as db:
+            previous=db.execute('SELECT id FROM research_context_documents WHERE owner=? AND project=? AND content_hash=?',
+                                (owner,project,content_hash)).fetchone()
+            if previous:return previous['id'],False
+            db.execute('INSERT INTO research_context_documents(id,owner,project,source_session,filename,media_type,content_hash,extracted_text,characters) VALUES(?,?,?,?,?,?,?,?,?)',
+                       (identity,owner,project,source_session,filename,media_type,content_hash,text,len(text)))
+            for ordinal,(heading,content) in enumerate(chunks):
+                db.execute('INSERT INTO research_context_chunks(id,document_id,ordinal,heading,text) VALUES(?,?,?,?,?)',
+                           (uuid.uuid4().hex,identity,ordinal,heading,content))
+        return identity,True
+
+    def research_documents(self,owner,project):
+        with self.connect() as db:
+            return [dict(r) for r in db.execute('SELECT id,filename,media_type,content_hash,characters,source_session,created_at FROM research_context_documents WHERE owner=? AND project=? ORDER BY created_at DESC,id',(owner,project))]
+
+    def search_research_context(self,owner,project,query='',limit=8,document_id=None):
+        if not 1<=limit<=20:raise ValueError('limit must be 1..20')
+        with self.connect() as db:
+            params=[owner,project]
+            where='d.owner=? AND d.project=?'
+            if document_id:
+                where+=' AND d.id=?';params.append(document_id)
+            rows=[dict(r) for r in db.execute(f'''SELECT c.id AS chunk_id,c.document_id,c.ordinal,c.heading,c.text,d.filename,d.content_hash
+                FROM research_context_chunks c JOIN research_context_documents d ON d.id=c.document_id
+                WHERE {where} ORDER BY d.created_at DESC,c.ordinal''',tuple(params))]
+        terms=set(re.findall(r'[a-z0-9_-]+|[\u4e00-\u9fff]',query.casefold()))
+        for row in rows:
+            hay=(row['heading']+' '+row['text']).casefold()
+            row['relevance']=sum(hay.count(term) for term in terms)
+        if terms:rows=[row for row in rows if row['relevance']]
+        rows.sort(key=lambda row:(-row['relevance'],row['filename'],row['ordinal']))
+        return rows[:limit]
+
+    def save_profile_entry(self,owner,project,category,key,content,*,source_session=None,source_message=None,source_document=None,explicit=False):
+        categories={'initial_idea','current_idea','constraint','experiment_design','experiment_result','research_decision','coding_handoff'}
+        if category not in categories:raise ValueError('Unsupported research profile category')
+        if not key.strip() or len(key)>160 or not content.strip() or len(content)>12000:raise ValueError('Invalid bounded profile entry')
+        with self.connect() as db:
+            if source_session:self._owned(db,source_session,owner,project,True)
+            if source_message:
+                row=db.execute('SELECT 1 FROM conversation_messages m JOIN sessions s ON s.id=m.session WHERE m.id=? AND s.owner=? AND s.project=?',(source_message,owner,project)).fetchone()
+                if not row:raise ValueError('Unknown owned source message')
+            if source_document and not db.execute('SELECT 1 FROM research_context_documents WHERE id=? AND owner=? AND project=?',(source_document,owner,project)).fetchone():raise ValueError('Unknown owned source document')
+            db.execute('SELECT pg_advisory_xact_lock(hashtext(?))',(f'profile:{owner}:{project}:{category}:{key}',))
+            old=db.execute("SELECT id,version FROM research_profile_entries WHERE owner=? AND project=? AND category=? AND profile_key=? AND status='active' ORDER BY version DESC",(owner,project,category,key)).fetchone()
+            if explicit and old:db.execute("UPDATE research_profile_entries SET status='superseded' WHERE owner=? AND project=? AND category=? AND profile_key=? AND status='active'",(owner,project,category,key))
+            identity=uuid.uuid4().hex
+            db.execute('INSERT INTO research_profile_entries(id,owner,project,category,profile_key,content,status,version,supersedes,source_session,source_message,source_document,method) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)',
+                       (identity,owner,project,category,key,content,'active' if explicit else 'proposed',(old['version']+1) if old else 1,old['id'] if old and explicit else None,source_session,source_message,source_document,'explicit-user' if explicit else 'agent-proposed'))
+        return identity
+
+    def profile_entries(self,owner,project,*,include_proposed=False,history=False):
+        with self.connect() as db:
+            status="status IN ('active','proposed')" if include_proposed else "status='active'"
+            if history:status="status<>'deleted'"
+            return [dict(r) for r in db.execute(f'''SELECT * FROM research_profile_entries WHERE owner=? AND project=? AND {status}
+                ORDER BY category,profile_key,version DESC,created_at DESC''',(owner,project))]
+
+    def profile_action(self,identity,owner,project,action):
+        with self.connect() as db:
+            row=db.execute('SELECT * FROM research_profile_entries WHERE id=? AND owner=? AND project=? FOR UPDATE',(identity,owner,project)).fetchone()
+            if not row:raise KeyError(identity)
+            if action=='delete':db.execute("UPDATE research_profile_entries SET status='deleted' WHERE id=?",(identity,));return
+            if action!='confirm' or row['status']!='proposed':raise ValueError('Invalid profile transition')
+            db.execute('SELECT pg_advisory_xact_lock(hashtext(?))',(f"profile:{owner}:{project}:{row['category']}:{row['profile_key']}",))
+            old=db.execute("SELECT id,version FROM research_profile_entries WHERE owner=? AND project=? AND category=? AND profile_key=? AND status='active' ORDER BY version DESC",(owner,project,row['category'],row['profile_key'])).fetchone()
+            if old:db.execute("UPDATE research_profile_entries SET status='superseded' WHERE id=?",(old['id'],))
+            db.execute("UPDATE research_profile_entries SET status='active',version=?,supersedes=?,method='user-confirmed' WHERE id=?",((old['version']+1) if old else 1,old['id'] if old else None,identity))
 
     def memory_action(self, mid, owner, project, action):
         with self.connect() as db:
@@ -408,3 +505,6 @@ CREATE TABLE conversation_dependencies (
                     raise StateConflict('Recalled memory changed or was deleted; rebuild context')
                 if row['source_session']!=identity:
                     db.execute('INSERT INTO conversation_dependencies(session,source) VALUES(?,?) ON CONFLICT DO NOTHING',(identity,row['source_session']))
+            for pid in stats.get('profile_ids',[]):
+                row=db.execute("SELECT id FROM research_profile_entries WHERE id=? AND owner=? AND project=? AND status='active' FOR KEY SHARE",(pid,owner,project)).fetchone()
+                if not row:raise StateConflict('Research profile changed; rebuild context')

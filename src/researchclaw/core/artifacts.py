@@ -15,6 +15,13 @@ from typing import Any
 _snapshot_publish_lock = threading.Lock()
 
 
+def _replace_path(path: Path) -> str | Path:
+    if os.name != 'nt':
+        return path
+    value = str(path.resolve())
+    return value if value.startswith('\\\\?\\') else '\\\\?\\' + value
+
+
 def progress(message: str) -> None:
     """A detached console must never invalidate a saved scientific result."""
     try:
@@ -38,29 +45,33 @@ def file_hash(path: str | Path, algorithm: str = "sha256") -> str:
 
 
 def write_json(path: Path, value: Any) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    # Separate writers must never share a temporary pathname. Flush before
-    # publication so checkpoints survive a process crash after replacement.
-    descriptor, name = tempfile.mkstemp(prefix='.rc-', suffix='.tmp', dir=path.parent)
-    temporary = Path(name)
-    try:
-        with os.fdopen(descriptor,'w',encoding='utf-8') as stream:
-            json.dump(value,stream,ensure_ascii=False,indent=2)
-            stream.flush()
-            os.fsync(stream.fileno())
-        # Windows readers can briefly deny delete-sharing. Keep the previous
-        # complete snapshot visible and bound retries to less than one second.
-        with _snapshot_publish_lock:
-            for attempt in range(10):
-                try:
-                    os.replace(temporary,path)
-                    break
-                except PermissionError as error:
-                    if os.name != 'nt' or error.winerror not in {5,32,33} or attempt == 9:
-                        raise
-                    time.sleep(.01*(attempt+1))
-    finally:
-        temporary.unlink(missing_ok=True)
+    # A session cleanup and a late tool write can cross on Windows. Recreate
+    # both the directory and temporary file once; a vanished temp cannot be
+    # published merely by retrying os.replace.
+    for directory_attempt in range(2):
+        os.makedirs(_replace_path(path.parent), exist_ok=True)
+        descriptor, name = tempfile.mkstemp(prefix='.rc-', suffix='.tmp', dir=_replace_path(path.parent))
+        temporary = Path(name)
+        try:
+            with os.fdopen(descriptor,'w',encoding='utf-8') as stream:
+                json.dump(value,stream,ensure_ascii=False,indent=2)
+                stream.flush()
+                os.fsync(stream.fileno())
+            with _snapshot_publish_lock:
+                for attempt in range(10):
+                    try:
+                        os.replace(_replace_path(temporary),_replace_path(path))
+                        return
+                    except PermissionError as error:
+                        if os.name != 'nt' or error.winerror not in {5,32,33} or attempt == 9:
+                            raise
+                        time.sleep(.01*(attempt+1))
+                    except FileNotFoundError:
+                        if directory_attempt:
+                            raise
+                        break
+        finally:
+            temporary.unlink(missing_ok=True)
 
 
 @contextmanager

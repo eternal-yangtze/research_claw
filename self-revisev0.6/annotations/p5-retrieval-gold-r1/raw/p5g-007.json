@@ -1,0 +1,87 @@
+{
+  "status": "ok",
+  "identity": {
+    "model": "gpt-6.1-sol",
+    "provider": "newapi.dragon3api.com",
+    "packet_sha256": "e48f0f6f34c2f87f88492ab36d91a614ab08f878e8084c2a52444bebbbae183a",
+    "temperature": 0,
+    "max_attempts": 1,
+    "scope": "bounded human-review silver prefill"
+  },
+  "request": {
+    "paper_id": "qasper:1612.05310",
+    "question": "Do they use a crowdsourcing platform for annotation?",
+    "candidates": [
+      {
+        "id": 0,
+        "text": "Crowdsourcing (15 datasets). Crowdsourcing is widely used in NLP research because it is relatively cheap and easy to implement. The value of crowdsourcing lies in having annotations undertaken by `a large number of non-experts' (BIBREF69, p. 278) – any bit of content can be annotated by multiple annotators, effectively trading quality for quantity. Studies which use crowdsourcing with only a few annotators for each bit of content risk minimising quality without counterbalancing it with greater quantity. Furthermore, testing the work of many different annotators can be challenging BIBREF70, BIBREF71 and ensuring they are paid an ethical amount may make the cost comparable to using trained experts. Crowdsourcing has also been associated with `citizen science' initiatives to make academic research more accessible but this may not be fully realised in cases where annotation tasks are laborious and low-skilled BIBREF72, BIBREF20."
+      },
+      {
+        "id": 1,
+        "text": "After concluding the expert annotation, we performed a focused crowdsourcing experiment, based on the final label set and items as they are listed in Table TABREF27 and Section SECREF19. With this experiment, we aim to understand whether it is possible to collect reliable judgements for aesthetic perception of poetry from a crowdsourcing platform. A second goal is to see whether we can replicate the expensive expert annotations with less costly crowd annotations."
+      },
+      {
+        "id": 2,
+        "text": "Our pool of annotators is selected after several short training rounds, with up to 15 predicates per round, in which they received extensive personal feedback. 1 out of 3 participants were selected after exhibiting good performance, tested against expert annotations."
+      },
+      {
+        "id": 3,
+        "text": "We adopt the annotation machinery of BIBREF5 implemented using Amazon's Mechanical Turk, and annotate each predicate by 2 trained workers independently, while a third consolidates their annotations into a final set of roles and arguments. In this consolidation task, the worker validates questions, merges, splits or modifies answers for the same role according to guidelines, and removes redundant roles by picking the more naturally phrased questions. For example, in Table TABREF4 ex. 1, one worker could have chosen “47 people”, while another chose “the councillor”; in this case the consolidator would include both of those answers. In Section SECREF4, we show that this process yields better coverage. For example annotations, please refer to the appendix."
+      },
+      {
+        "id": 4,
+        "text": "The reason for using this platform was two-fold. First, the platform provided us with annotators with a higher probability to be competent with the task. Since the survey was distributed to subscribers that pay for reading news, it's more likely that they regularly read newspapers and are more familiar with the political issues and parties in the Netherlands. On the other hand, if we use crowdsourcing platforms, we need to design process to select suitable annotators, for example by nationality or anchor questions to test the annotator's ability. Second, the platform gave us more confidence that an annotator had read the article before answering questions. Since the annotators could choose which articles to annotate, it is more likely that they would rate an article that they had read and had some opinions about."
+      },
+      {
+        "id": 5,
+        "text": "In light of this and other annotation inconsistencies, we propose an improved QA-SRL crowdsourcing protocol for high-quality annotation, allowing for substantially more reliable performance evaluation of QA-SRL parsers. To address worker quality, we systematically screen workers, provide concise yet effective guidelines, and perform a short training procedure, all within a crowd-sourcing platform. To address coverage, we employ two independent workers plus an additional one for consolidation — similar to conventional expert-annotation practices. In addition to yielding 25% more roles, our coverage gain is demonstrated by evaluating against expertly annotated data and comparison with PropBank (Section SECREF4). To foster future research, we release an assessed high-quality gold dataset along with our reproducible protocol and evaluation scheme, and report the performance of the existing parser BIBREF5 as a baseline."
+      },
+      {
+        "id": 6,
+        "text": "We introduced a refined crowdsourcing pipeline and a corresponding evaluation methodology for QA-SRL. It enabled us to release a new gold standard for evaluations, notably of much higher coverage of core and implied roles than the previous Dense evaluation dataset. We believe that our annotation methodology and dataset would facilitate future research on natural semantic annotations and QA-SRL parsing."
+      },
+      {
+        "id": 7,
+        "text": "Manually annotated corpora are collected from a more diversified range of social media, such as Amazon reviews BIBREF15 , Reddit (Wallace et al. 2014) or online forums BIBREF16 , BIBREF17 , and then labeled by hiring people in the Amazon Mechanical Turk portal. When using crowdsourcing, the annotation procedures are complex and involve, among others, a stage for ensuring that the workers understood the task and they are performing correctly, and a quality assurance stage for removing texts for which a high discrepancy between the annotators arises."
+      },
+      {
+        "id": 8,
+        "text": "By and large, we note from Figure FIGREF18 that expert annotation is more restrictive, with experts agreeing more often on particular emotion labels (seen in the darker diagonal). The results of the crowdsourcing experiment, on the other hand, are a mixed bag as evidenced by a much sparser distribution of emotion labels. However, we note that these differences can be caused by 1) the disparate training procedure for the experts and crowds, and 2) the lack of opportunities for close supervision and on-going training of the crowds, as opposed to the in-house expert annotators."
+      },
+      {
+        "id": 9,
+        "text": "The remainder of this paper includes (1) a report of the annotation process that takes these challenges into consideration, (2) a description of our annotated corpora, and (3) an implementation of baseline models for the novel task of aesthetic emotion annotation in poetry. In a first study, the annotators work on the annotations in a closely supervised fashion, carefully reading each verse, stanza, and poem. In a second study, the annotations are performed via crowdsourcing within relatively short time periods with annotators not seeing the entire poem while reading the stanza. Using these two settings, we aim at obtaining a better understanding of the advantages and disadvantages of an expert vs. crowdsourcing setting in this novel annotation task. Particularly, we are interested in estimating the potential of a crowdsourcing environment for the task of self-perceived emotion annotation in poetry, given time and cost overhead associated with in-house annotation process (that usually involve training and close supervision of the annotators)."
+      }
+    ]
+  },
+  "silver": {
+    "answerable_from_candidates": true,
+    "answer": "Yes. They use Amazon Mechanical Turk for annotation, with two trained workers independently annotating each predicate and a third worker consolidating their annotations.",
+    "evidence": [
+      {
+        "candidate_id": 3,
+        "grade": 3,
+        "quote": "We adopt the annotation machinery of BIBREF5 implemented using Amazon's Mechanical Turk, and annotate each predicate by 2 trained workers independently, while a third consolidates their annotations into a final set of roles and arguments.",
+        "reason": "Explicitly identifies the crowdsourcing platform and describes how workers perform annotation."
+      },
+      {
+        "candidate_id": 5,
+        "grade": 2,
+        "quote": "To address worker quality, we systematically screen workers, provide concise yet effective guidelines, and perform a short training procedure, all within a crowd-sourcing platform.",
+        "reason": "Confirms that worker screening and training occur within a crowdsourcing platform."
+      }
+    ],
+    "route": "keep_cpu",
+    "confidence": 0.96,
+    "reasoning_summary": "The candidates explicitly state that annotation is implemented using Amazon Mechanical Turk and describe the independent annotation and consolidation workflow."
+  },
+  "usage": {
+    "prompt_tokens": 1549,
+    "completion_tokens": 275,
+    "total_tokens": 1824,
+    "input_tokens": 1549,
+    "output_tokens": 275,
+    "reasoning_tokens": 58
+  },
+  "seconds": 9.125313799944706
+}

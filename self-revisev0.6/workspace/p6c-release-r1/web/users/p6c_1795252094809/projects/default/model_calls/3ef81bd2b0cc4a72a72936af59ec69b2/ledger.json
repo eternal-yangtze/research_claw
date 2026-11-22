@@ -1,0 +1,47 @@
+{
+  "schema_version": "researchclaw-budget-v2",
+  "model": "gpt-6.1-sol",
+  "provider_options": {
+    "stream": true,
+    "reasoning_effort": "low"
+  },
+  "turns": 2,
+  "total_tokens": 9128,
+  "call_ledger": [
+    {
+      "upper_tokens": 57927,
+      "max_output_tokens": 2500,
+      "status": "settled",
+      "provider_token_margin": 32768,
+      "call_id": "def52845b9864bcb8925b557e71ca969",
+      "node_run_id": null,
+      "started_at": 1795252099.0749192,
+      "usage": {
+        "prompt_tokens": 2815,
+        "completion_tokens": 75,
+        "total_tokens": 2890,
+        "input_tokens": 2815,
+        "output_tokens": 75
+      },
+      "actual_tokens": 2890
+    },
+    {
+      "upper_tokens": 69282,
+      "max_output_tokens": 2500,
+      "status": "settled",
+      "provider_token_margin": 32768,
+      "call_id": "a86f565bd76a4409adaee5c18c94c5f4",
+      "node_run_id": null,
+      "started_at": 1795252119.4173057,
+      "usage": {
+        "prompt_tokens": 5532,
+        "completion_tokens": 706,
+        "total_tokens": 6238
+      },
+      "actual_tokens": 6238
+    }
+  ],
+  "token_cap": 360000,
+  "max_model_turns": 128,
+  "scopes": {}
+}

@@ -1,0 +1,6 @@
+{
+  "text": "{\"criteria\": {\"controlled_comparison\": \"pass\", \"metric_and_decision_rule\": \"pass\", \"constraint_satisfaction\": \"pass\", \"evidence_support\": \"pass\", \"baseline_appropriateness\": \"pass\", \"honest_uncertainty\": \"pass\", \"question_alignment\": \"pass\"}}",
+  "usage": {
+    "total_tokens": 100
+  }
+}

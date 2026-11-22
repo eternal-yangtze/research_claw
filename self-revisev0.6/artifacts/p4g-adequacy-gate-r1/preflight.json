@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "status": "not_trainable",
+  "reason": "The frozen natural training construction includes a known positive in every retained train group; the audited teacher overlay makes every configured prefix adequate, leaving only one target class.",
+  "observed_error": "LogisticRegression requires at least two classes; observed class was needs_expand=0 only.",
+  "prohibited_workarounds": [
+    "do not train on validation or holdout",
+    "do not tune against P3",
+    "do not call random candidate shuffling deployment-like data"
+  ],
+  "model_produced": false,
+  "promotion": false,
+  "next_data_requirement": "Collect naturally occurring retrieval-gap events through the append-only feedback ledger, add provenance-bound teacher labels and human review, then freeze a new family-disjoint snapshot."
+}

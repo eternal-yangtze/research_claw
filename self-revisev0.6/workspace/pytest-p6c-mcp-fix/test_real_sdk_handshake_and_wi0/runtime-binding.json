@@ -1,0 +1,5 @@
+{
+  "backend": "postgresql",
+  "schema": "rc_research_f8fd446b56de773a5b9a36ee",
+  "collection": "researchclaw_knowledge_4b6ef95a381ff879"
+}

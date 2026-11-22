@@ -1,0 +1,80 @@
+{
+  "status": "ok",
+  "identity": {
+    "model": "gpt-6.1-sol",
+    "provider": "newapi.dragon3api.com",
+    "packet_sha256": "e48f0f6f34c2f87f88492ab36d91a614ab08f878e8084c2a52444bebbbae183a",
+    "temperature": 0,
+    "max_attempts": 1,
+    "scope": "bounded human-review silver prefill"
+  },
+  "request": {
+    "paper_id": "qasper:1704.00939",
+    "question": "What embeddings do they use?",
+    "candidates": [
+      {
+        "id": 0,
+        "text": "Monolingual Embeddings. We use the 300-dim vectors of Grave:2018lrec for all 15 languages, pretrained on Common Crawl and Wikipedia with fastText BIBREF41 . We trim all vocabularies to the 200K most frequent words."
+      },
+      {
+        "id": 1,
+        "text": "I found it somewhat irritating that the first two methods are presented in detail and after the first experiment section only the third method is used as the first two do not perform very well. IMO it would strengthen the paper if they were either discussed less or if it was more analyzed why they do not work well. Søgaard et al. (2018) find that embedding spaces learned with different methods cannot be easily mapped onto each other, as discussed in Section 3.2. To control for this effect, it would have been nice to try mapping to an embedding space obtained with the same method (e.g. the English or Chinese BERT) and investigate if the methods still perform poorly."
+      },
+      {
+        "id": 2,
+        "text": "Among the individual source embeddings, we see that GloVe and CBOW stand out as the two best embeddings. This observation is further confirmed from ablation results, where the removal of GloVe or CBOW often results in a decrease in performance. Performing SVD (rows 11-15) after concatenating, does not always result in an improvement. SVD is a global projection that reduces the dimensionality of the meta-embeddings created via concatenation. This result indicates that different source embeddings might require different levels of dimensionality reductions, and applying a single global projection does not always guarantee improvements. Ensemble methods that use all five source embeddings are shown in rows 21-25. 1TON and 1TON+ are proposed by Yin:ACL:2016, and were detailed in Section \"Nearest Neighbour Reconstruction\" . Because they did not evaluate on all tasks that we do here, to conduct a fair and consistent evaluation we used their publicly available meta-embeddings without retraining by ourselves."
+      },
+      {
+        "id": 3,
+        "text": "We show the results in Table TABREF21 . As we can see, our embeddings very clearly outperform the random embedding at this task. They even outperform CBOW on both of these datasets. It is worth including these results as the word similarity task is a very common way of evaluating embedding quality in the literature. However, due to the many intrinsic problems with evaluating word embeddings using word similarity BIBREF35 , we do not discuss this further."
+      },
+      {
+        "id": 4,
+        "text": "Commonly, words are represented as vectors using either word embedding or character embedding. For the former, each word is mapped into low dimensional dense vectors from a lookup table. Character representations are usually obtained by applying neural networks on the character sequence of the word, and their hidden states are obtained to form the representation. Intuitively, word-level representation is good at catching global context and dependency relationships between words, while character embedding helps for dealing with rare word representation."
+      },
+      {
+        "id": 5,
+        "text": "This paper presents an analysis of existing methods for the intrinsic evaluation of word embeddings. We show that the main methodological premise of such evaluations is “interpretability” of word embeddings: a “good” embedding produces results that make sense in terms of traditional linguistic categories. This approach is not only of limited practical use, but also fails to do justice to the strengths of distributional meaning representations. We argue for a shift from abstract ratings of word embedding “quality” to exploration of their strengths and weaknesses."
+      },
+      {
+        "id": 6,
+        "text": "Naturally, this abundance of data has quickly attracted business and research interest from various fields including marketing, political science, and social studies, among many others, which are interested in questions like these: Do people like the new Apple Watch? What do they hate about iPhone6? Do Americans support ObamaCare? What do Europeans think of Pope's visit to Palestine? How do we recognize the emergence of health problems such as depression? Do Germans like how Angela Merkel is handling the refugee crisis in Europe? What do republican voters in USA like/hate about Donald Trump? How do Scottish feel about the Brexit?"
+      },
+      {
+        "id": 7,
+        "text": "In the last two years, there has been a surge of word embedding algorithms and research on them. However, evaluation has mostly been carried out on a narrow set of tasks, mainly word similarity/relatedness and word relation similarity and on a single language, namely English. We propose an approach to evaluate embeddings on a variety of languages that also yields insights into the structure of the embedding space by investigating how well word embeddings cluster along different syntactic features. We show that all embedding approaches behave similarly in this task, with dependency-based embeddings performing best. This effect is even more pronounced when generating low dimensional embed-"
+      },
+      {
+        "id": 8,
+        "text": "Word embedding is a very active area of research. It consists of using a text corpus to characterize and embed words into rich high-dimensional vector spaces. By mining a text corpus, it is possible to embed words in a continuous space where semantically similar words are embedded close together. By encoding words into vectors, it is possible to represent semantic properties of these words in a way that is more expressive and useful for tasks of natural language processing. Word embeddings have been effectively used for sentiment analysis, machine translation, and other and other language-related tasks BIBREF0 , BIBREF1 ."
+      },
+      {
+        "id": 9,
+        "text": "Well, someone can decide by themselves what they want to do and need to do but sometimes, that kind of person will need some problem solving methods in artificial intelligence references. People with open minded will always try to seek for the new things and information from many sources. On the contrary, people with closed mind will always think that they can do it by their principals. So, what kind of person are you?"
+      }
+    ]
+  },
+  "silver": {
+    "answerable_from_candidates": true,
+    "answer": "They use 300-dimensional fastText word embeddings from Grave et al. (2018), pretrained on Common Crawl and Wikipedia for all 15 languages. They restrict each vocabulary to its 200,000 most frequent words.",
+    "evidence": [
+      {
+        "candidate_id": 0,
+        "grade": 3,
+        "quote": "Monolingual Embeddings. We use the 300-dim vectors of Grave:2018lrec for all 15 languages, pretrained on Common Crawl and Wikipedia with fastText BIBREF41 . We trim all vocabularies to the 200K most frequent words.",
+        "reason": "Explicitly identifies the embedding method, dimensionality, source, training corpora, language coverage, and vocabulary restriction."
+      }
+    ],
+    "route": "keep_cpu",
+    "confidence": 0.94,
+    "reasoning_summary": "Candidate 0 directly answers what embeddings are used and supplies their configuration; the other candidates do not provide a comparably direct specification."
+  },
+  "usage": {
+    "prompt_tokens": 1381,
+    "completion_tokens": 198,
+    "total_tokens": 1579,
+    "input_tokens": 1381,
+    "output_tokens": 198
+  },
+  "seconds": 7.328866600058973
+}

@@ -1,0 +1,8 @@
+{
+  "attempted_at": "2026-11-21T05:45:02.858147+00:00",
+  "exit_code": 1,
+  "stdout": "",
+  "stderr": "Traceback (most recent call last):\n  File \"D:\\my_coach\\new_agent\\ResearchClaw\\scripts\\probe_v06_local_inference.py\", line 73, in <module>\n    main()\n  File \"D:\\my_coach\\new_agent\\ResearchClaw\\scripts\\probe_v06_local_inference.py\", line 35, in main\n    config = LocalModelConfig.from_env()\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\my_coach\\new_agent\\ResearchClaw\\src\\researchclaw\\inference\\local_generation.py\", line 42, in from_env\n    raise ModelUnavailableError(\"Set RESEARCHCLAW_LOCAL_MODEL_PATH to an existing GGUF file\")\nresearchclaw.inference.local_generation.ModelUnavailableError: Set RESEARCHCLAW_LOCAL_MODEL_PATH to an existing GGUF file\n",
+  "expected_failure": true,
+  "output_created": false
+}

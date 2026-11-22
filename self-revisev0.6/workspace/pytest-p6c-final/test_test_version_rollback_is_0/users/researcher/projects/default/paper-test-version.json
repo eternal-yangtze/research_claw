@@ -1,0 +1,16 @@
+{
+  "id": "f74d35e82518415396ebe7d37797c6a7",
+  "status": "rolled_back",
+  "created": 1795251814.5828025,
+  "baseline_uploads": {
+    "8879bbcb6536db8d314d448147f0f89f271201b65274fd9c7bd9b096489b6bae.pdf": "8879bbcb6536db8d314d448147f0f89f271201b65274fd9c7bd9b096489b6bae"
+  },
+  "session_id": "04faa48cf6c2435682ec3b8d8791bb55",
+  "token_hash": null,
+  "rollback_session": "04faa48cf6c2435682ec3b8d8791bb55",
+  "rolled_back": 1795251815.2232327,
+  "archived_uploads": [
+    "46082243100145c00b6eee9e453ccbc6f2b7e2b7e0e8fc705e153d120846c041.pdf",
+    "e91b861d87b750c3347f68783f8090d695335cd764358d55c01a2792b6a34944.pdf"
+  ]
+}

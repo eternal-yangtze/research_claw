@@ -27,6 +27,10 @@ if __name__ == '__main__':
     os.environ.setdefault('RESEARCHCLAW_KNOWLEDGE_BACKEND', 'qdrant')
     os.environ.setdefault('RESEARCHCLAW_VECTOR_BACKEND', 'qdrant')
     os.environ.setdefault('RESEARCHCLAW_RETRIEVAL_BACKEND', 'neural')
+    # v0.6 release default: retrieval remains available when the optional GPU
+    # host is absent. Operators may explicitly select gpu_ssh for gpu_optional.
+    os.environ.setdefault('RESEARCHCLAW_NEURAL_BACKEND', 'local_cpu')
+    os.environ.setdefault('RESEARCHCLAW_CPU_THREADS', '4')
     if args.offline:
         raise SystemExit('统一环境使用 Qdrant；请启动 Qdrant 并移除 --offline。')
     if os.environ['RESEARCHCLAW_KNOWLEDGE_BACKEND'] != 'qdrant':

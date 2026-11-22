@@ -1,0 +1,34 @@
+[
+  {
+    "attempt": 1,
+    "mechanical": {
+      "passed": false,
+      "checks": {
+        "frozen_spec": false,
+        "formulas_not_sole_reproduction_evidence": true
+      },
+      "errors": [],
+      "formula_violations": []
+    },
+    "compile_error": null,
+    "critic_pass": true,
+    "confirmation_pass": false,
+    "success": false
+  },
+  {
+    "attempt": 2,
+    "mechanical": {
+      "passed": false,
+      "checks": {
+        "frozen_spec": false,
+        "formulas_not_sole_reproduction_evidence": true
+      },
+      "errors": [],
+      "formula_violations": []
+    },
+    "compile_error": null,
+    "critic_pass": true,
+    "confirmation_pass": true,
+    "success": true
+  }
+]

@@ -1,0 +1,7 @@
+{
+  "original_question": "Time series detection",
+  "retrieval_query": "time series anomaly detection",
+  "preserved_constraints": [
+    "time series"
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "task_id": "p2-query-planner-r1",
+  "frozen_at": "2026-11-21T06:20:00+00:00",
+  "why": "Test whether the P1 CPU small model improves evidence retrieval on bounded query planning, rather than treating valid JSON as product value.",
+  "overall_goal": "Improve ResearchClaw's traceable evidence chain without materially reducing retrieval quality, availability, or end-to-end performance.",
+  "non_goal": "No SOTA claim, no prompt search, no fine-tuning, no default-route switch, and no GPU use.",
+  "iteration_budget": {
+    "frozen_primary_runs": 1,
+    "maximum_corrective_runs": 1,
+    "corrective_run_condition": "Only a mechanical schema, deduplication, or evaluation defect; no metric-driven prompt tuning."
+  },
+  "dataset": {
+    "source": "v0.5.1 frozen QASPER test assets",
+    "questions": 32,
+    "papers": 16,
+    "documents": 863,
+    "questions_sha256": "d8ddddc839fa37b0b164aabf1325e6a03fafcd2390372b90f154a3ff76aa6c1d",
+    "documents_sha256": "2cb039103f08656906653c216b9f56be871a7b492ef8a766419198360b568385",
+    "limitations": "Previously exposed project test set; suitable for paired engineering evidence, not an independent generalization or SOTA claim."
+  },
+  "scopes": {
+    "given-paper": "Native task; restrict candidates to the known paper and permit its title as runtime metadata.",
+    "global-diagnostic": "Search the same 16-paper companion corpus; planner cannot see target paper title or identity. Report separately."
+  },
+  "arms": {
+    "baseline": "Original question only.",
+    "rule": "Original question plus deterministic non-label metadata/normalization; global may equal baseline after deduplication.",
+    "local-qwen": "Original question plus at most two schema-constrained Qwen expansions; no gold, reference answer, evidence, ranking, or metric input."
+  },
+  "retrieval": {
+    "embedding": "BAAI/bge-small-en-v1.5@5c38ec7c405ec4b44b94cc5a9bb96e735b38267a",
+    "bm25": "rank_bm25 over original paragraphs",
+    "dense": "maximum normalized window score per original paragraph",
+    "fusion": "RRF k=60; per-channel contributions divided by unique query count",
+    "dense_top": 80,
+    "bm25_top": 80,
+    "candidate_top": 40,
+    "evaluation_top": 5
+  },
+  "acceptance": {
+    "schema_valid_rate": 1.0,
+    "maximum_duplicate_rate_after_normalization": 0.0,
+    "maximum_planner_latency_p95_seconds": 1.97,
+    "maximum_material_regression": 0.02,
+    "minimum_benefit": 0.02,
+    "primary_metrics": ["Recall@5", "MRR@5", "nDCG@5"],
+    "required_non_regression_scopes": ["given-paper", "global-diagnostic"],
+    "promotion": "All primary deltas >= -0.02 in both scopes, plus >= +0.02 on one primary metric or the predeclared vague-question subset; otherwise remain shadow-only."
+  },
+  "predeclared_subset": {
+    "name": "context-dependent-vague",
+    "rule": "Question has <=8 word tokens or contains anaphoric terms: introduced, both factors, this method, this model, proposed, it, they.",
+    "purpose": "Test whether given-paper title metadata and semantic rewriting resolve underspecified scientific questions."
+  }
+}

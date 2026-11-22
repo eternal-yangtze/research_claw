@@ -30,3 +30,15 @@ export function uploadFile(file, query, onProgress) {
     xhr.send(file);
   });
 }
+export function uploadResearchContext(file, query, onProgress) {
+  return new Promise((resolve, reject) => {
+    const suffix = file.name.split('.').pop().toLowerCase();
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/api/v1/research-context/upload?' + new URLSearchParams({ ...query, suffix, filename: file.name }));
+    xhr.withCredentials = true;
+    xhr.upload.onprogress = event => { if (event.lengthComputable) onProgress(Math.round(100 * event.loaded / event.total)); };
+    xhr.onload = () => { let body = {}; try { body = JSON.parse(xhr.responseText); } catch {} xhr.status < 300 ? resolve(body) : reject(new ApiError(xhr.status, body.detail || '研究背景上传失败')); };
+    xhr.onerror = () => reject(new Error('研究背景上传连接中断'));
+    xhr.send(file);
+  });
+}

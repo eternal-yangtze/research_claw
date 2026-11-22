@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "task_id": "p1-routing-server-r1",
+  "generated_at": "2026-11-21T05:58:55.973404+00:00",
+  "passed": true,
+  "checks": {
+    "requests_successful": true,
+    "schema_valid": true,
+    "single_server_pid": true,
+    "single_model_start": true,
+    "rss_growth_bounded": true,
+    "p95_latency_bounded": true,
+    "timeout_bounded_and_slot_idle": true,
+    "no_automatic_cross_backend_fallback": true,
+    "tests_passed": true,
+    "default_route_unchanged": true,
+    "v05_gpu_evidence_unchanged": true
+  },
+  "thresholds": {
+    "successful_requests": 20,
+    "schema_valid_requests": 20,
+    "single_server_pid": true,
+    "single_model_start": true,
+    "maximum_rss_growth_bytes": 67108864,
+    "maximum_total_latency_p95_seconds": 1.97,
+    "timeout_slot_idle_within_seconds": 5,
+    "existing_default_route_changed": false,
+    "automatic_cross_backend_fallback": false
+  },
+  "notes": {
+    "default_route_unchanged": "P1 adds an isolated inference package and opt-in configuration; no production business call site imports it.",
+    "failure_semantics": "Stopped process, invalid JSON, unavailable backend, and restart limit are covered by tests; deadline recovery is covered by the real server run.",
+    "quality_boundary": "Schema validity is not semantic quality and is not counted as retrieval improvement."
+  }
+}

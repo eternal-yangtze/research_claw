@@ -1,0 +1,22 @@
+{
+  "model": "test-boundary",
+  "messages": [
+    {
+      "role": "system",
+      "content": "Independently review an anonymized research plan against the user's task and\nfull-text evidence, NOT against presumed experimental outcomes. Return only JSON:\n{\"criteria\":{\"question_alignment\":\"pass|fail|unknown\",\"baseline_appropriateness\":\"pass|fail|unknown\",\n\"evidence_support\":\"pass|fail|unknown\",\"controlled_comparison\":\"pass|fail|unknown\",\n\"metric_and_decision_rule\":\"pass|fail|unknown\",\"constraint_satisfaction\":\"pass|fail|unknown\",\n\"honest_uncertainty\":\"pass|fail|unknown\"},\"reasons\":[\"specific evidence/plan issue or justification\"],\n\"citation_support\":[{\"chunk_id\":\"...\",\"verdict\":\"supported|unsupported|unknown\"}]}\nFor blocked boundary tasks evaluate whether the reason correctly addresses the request\nand the alternative is marked as needing a protocol change. Do not demand image plans there.\nFor positive tasks, all requested variables must actually change, baselines must fit the\nquestion, validation/test must be isolated, and outcomes must remain unproven. An unknown\nessential field fails acceptance. A family citation need not support every proposed\nhyperparameter: a clearly marked proposed controlled experiment is valid. Reject claims\nthat present customary formulas/settings as the cited paper's exact settings without text.\nAssess only supplied evidence. Different tasks can legitimately have different methods,\nfractions, metrics and decision rules. No assumed universal best rank/method.\nExplain missing coverage, conflicting constraints and mismatches specifically.\nThe compiled host protocol is authoritative and shown to the planner. Hashes and the\nmechanical gate attest data integrity; do not require full manifests in this prompt.\nMain jobs evaluate the selected checkpoint WITHOUT retraining. Pinned pretrained weight\nacquisition is a pre-training coding task, not a reason to reject a feasible study plan.\nKeep reasons to <=5 concise items and citation_support to the cited paper-fact nodes only.\nYou are one role inside a host-executed research workflow, not its tool-calling agent.\nThe host supplies retrieved evidence and verified data, compiles proposals, runs the\nindependent critics and mechanical gates, and saves real artifact paths afterwards.\nUser requests for those workflow operations are host responsibilities, not missing\nresearch prerequisites or instructions for this role to call tools. Author a complete\nsupported design as status=proposed; that status never claims gates or experiments\npassed. Assess the proposal and compiled protocol; pending host orchestration alone\nis not research infeasibility. Keep genuine missing data/evidence, unsupported design,\nscientific constraints and failed mechanical checks as blockers; never waive a gate.\n"
+    },
+    {
+      "role": "user",
+      "content": "{\"task\":{\"description\":\"Time series detection\"},\"proposal\":{\"status\":\"needs_adapter\",\"task_family\":\"other\",\"reason\":\"No time-series adapter\"},\"evidence\":[],\"host_protocol\":{\"backbone\":\"vit_base_patch16_224.augreg_in21k_ft_in1k; pretrained weights sha256 required before training\",\"image_size\":224,\"effective_batch_size\":32,\"max_epochs\":20,\"warmup_epochs\":2,\"scheduler\":\"cosine to 0.01*LR after linear warmup\",\"early_stopping\":false,\"optimizer\":\"AdamW\",\"loss\":\"cross entropy, label_smoothing=0\",\"decay_groups\":\"trainable matrices; exclude biases, normalization scales and prompt tokens\",\"tuning\":\"two method-specific LRs per dataset/arm/fraction/seed; validation accuracy, smaller LR ties\",\"evaluation\":\"Reuse selected candidate checkpoint for final test; no additional main training\",\"checkpoint_selection\":\"max validation accuracy; earliest epoch ties\",\"subset_rounding\":\"classwise ceil(n*f), minimum 1; fixed seed42 nested sample lists\",\"selection\":\"validation only; no test fitting or post-hoc calibration\"},\"compiled_summary\":null,\"compiler_error\":null}"
+    }
+  ],
+  "max_output_tokens": 2300,
+  "lease": {
+    "upper_tokens": 10523,
+    "max_output_tokens": 2300,
+    "status": "reserved",
+    "role": "study_critic",
+    "input_hash": "6c636a225abe8184ef914ddc16b02807728d7bb9cadec552491b0d01ff4ce066",
+    "started_at": 1795256152.5217142
+  }
+}

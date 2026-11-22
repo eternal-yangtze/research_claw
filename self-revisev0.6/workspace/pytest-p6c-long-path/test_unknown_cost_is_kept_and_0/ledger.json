@@ -1,0 +1,19 @@
+{
+  "turns": 1,
+  "total_tokens": 4427,
+  "call_ledger": [
+    {
+      "upper_tokens": 4427,
+      "max_output_tokens": 100,
+      "status": "reserved",
+      "role": "planner",
+      "input_hash": "d1f7cb7b0d87bec58eecc2b93b74e23cd2ad5736cd18607e887c2e5168540bf2",
+      "started_at": 1795256147.3661335,
+      "error": "TimeoutError: unknown usage",
+      "wall_seconds": 0.0
+    }
+  ],
+  "cache_hits": 0,
+  "token_cap": 7000,
+  "wall_seconds": 0.0
+}

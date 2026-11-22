@@ -1,0 +1,13 @@
+{
+  "review_sha256": "bf1ed2b6c01209580c7996cdfb398fcef345fe549aaa5d71881482903e522210",
+  "snapshot_sha256": "f040e2dc6b45004c8924f1f4f57cd072282c72d2b0f0bd9f490bb17a19caab30",
+  "accepted": 20,
+  "papers": [
+    "qasper:1809.04960",
+    "qasper:1612.05310",
+    "qasper:1901.02262",
+    "qasper:1704.00939"
+  ],
+  "training_eligible": false,
+  "reason": "Only four papers; two contain no expand_retrieval examples, so paper-disjoint train/validation/holdout cannot all evaluate both classes."
+}

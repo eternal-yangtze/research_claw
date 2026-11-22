@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "task_id": "p2-query-planner-r1",
+  "generated_at": "2026-11-21T06:14:40.689920+00:00",
+  "experiment_valid": true,
+  "execution_checks": {
+    "dataset_identity_matches_protocol": true,
+    "v051_given_paper_baseline_exactly_reproduced": true,
+    "all_plans_schema_valid": true,
+    "duplicates_removed": true,
+    "planner_latency_within_gate": true,
+    "direct_tests_passed": true,
+    "single_frozen_iteration": true
+  },
+  "promotion_passed": false,
+  "promotion_checks": {
+    "non_regression": {
+      "given-paper": false,
+      "global-diagnostic": false
+    },
+    "minimum_benefit": false
+  },
+  "thresholds": {
+    "schema_valid_rate": 1.0,
+    "maximum_duplicate_rate_after_normalization": 0.0,
+    "maximum_planner_latency_p95_seconds": 1.97,
+    "maximum_material_regression": 0.02,
+    "minimum_benefit": 0.02,
+    "primary_metrics": [
+      "Recall@5",
+      "MRR@5",
+      "nDCG@5"
+    ],
+    "required_non_regression_scopes": [
+      "given-paper",
+      "global-diagnostic"
+    ],
+    "promotion": "All primary deltas >= -0.02 in both scopes, plus >= +0.02 on one primary metric or the predeclared vague-question subset; otherwise remain shadow-only."
+  },
+  "conclusion": "P2 is complete as a valid negative experiment. Do not connect this planner to the default or opt-in retrieval route."
+}

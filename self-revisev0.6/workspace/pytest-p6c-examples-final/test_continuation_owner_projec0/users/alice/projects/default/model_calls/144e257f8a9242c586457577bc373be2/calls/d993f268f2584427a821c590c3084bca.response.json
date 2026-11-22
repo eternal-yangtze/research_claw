@@ -1,0 +1,8 @@
+{
+  "call_id": "d993f268f2584427a821c590c3084bca",
+  "text": "{\"mode\": \"direct\", \"answer\": \"answer 2\", \"tasks\": []}",
+  "tool_calls": [],
+  "usage": {
+    "total_tokens": 10
+  }
+}

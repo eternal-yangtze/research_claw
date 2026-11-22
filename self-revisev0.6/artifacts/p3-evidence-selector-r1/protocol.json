@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "task_id": "p3-evidence-selector-r1",
+  "frozen_at": "2026-11-21T07:00:00+00:00",
+  "why": "Test the 0.5B model on a narrower evidence-selection task after free-form query expansion regressed in P2.",
+  "overall_goal": "Improve the directness of ResearchClaw's traceable evidence without changing recall, inventing sources, or materially reducing retrieval quality and performance.",
+  "non_goal": "No SOTA claim, no query expansion, no fine-tuning, no prompt search, no answer generation, no default-route change, and no GPU use.",
+  "iteration_budget": {
+    "frozen_primary_runs": 1,
+    "maximum_corrective_runs": 1,
+    "corrective_run_condition": "Only a mechanical schema, parsing, or evaluation defect; no metric-driven prompt tuning."
+  },
+  "dataset": {
+    "source": "P2 exactly reproduced v0.5.1 QASPER RRF baseline",
+    "questions": 32,
+    "papers": 16,
+    "documents": 863,
+    "questions_sha256": "d8ddddc839fa37b0b164aabf1325e6a03fafcd2390372b90f154a3ff76aa6c1d",
+    "documents_sha256": "2cb039103f08656906653c216b9f56be871a7b492ef8a766419198360b568385",
+    "limitations": "Previously exposed project test set; supports an engineering stop/promotion decision, not independent generalization."
+  },
+  "scopes": ["given-paper", "global-diagnostic"],
+  "candidate_protocol": {
+    "source": "P2 baseline original-question RRF top40",
+    "rerank_depth": 10,
+    "candidate_view": "title + section + first 600 source characters",
+    "tail_policy": "Ranks 11-40 remain in original RRF order; unselected top10 candidates are retained after direct/partial selections.",
+    "model_inputs_exclude": ["gold evidence", "reference answer", "retrieval score", "metric", "original rank number"]
+  },
+  "arms": {
+    "rrf": "Unchanged P2 baseline ranking.",
+    "cpu-minilm": "CrossEncoder scores the same ten bounded candidate views; tail unchanged.",
+    "local-qwen-selector": "One structured request per question returns ordered direct and partial candidate ordinals; remaining candidates retain RRF order."
+  },
+  "acceptance": {
+    "schema_valid_rate": 1.0,
+    "maximum_selector_latency_p95_seconds": 3.0,
+    "maximum_material_regression": 0.02,
+    "minimum_benefit": 0.02,
+    "primary_metrics": ["Recall@5", "MRR@5", "nDCG@5"],
+    "required_non_regression_scopes": ["given-paper", "global-diagnostic"],
+    "promotion": "Qwen deltas versus RRF must all be >= -0.02 in both scopes and at least one primary metric must improve >=0.02 versus RRF or same-view MiniLM."
+  }
+}
