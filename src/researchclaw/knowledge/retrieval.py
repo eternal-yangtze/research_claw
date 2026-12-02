@@ -295,6 +295,13 @@ class HybridRetriever:
         mode = os.getenv("RESEARCHCLAW_RETRIEVAL_BACKEND", "neural").strip().lower()
         if mode not in {"neural", "hashing"}:
             raise ValueError("RESEARCHCLAW_RETRIEVAL_BACKEND must be neural or hashing")
+        if mode == 'neural' and os.getenv('RESEARCHCLAW_NEURAL_BACKEND') == 'local_cpu' and (embedding is None or reranker is None):
+            from .neural_models import retrieval_models
+            from .gpu_client import BGE_REVISION
+            defaults = retrieval_models(os.getenv('RESEARCHCLAW_EMBEDDING_MODEL', 'BAAI/bge-small-en-v1.5'),
+                                        os.getenv('RESEARCHCLAW_EMBEDDING_REVISION', BGE_REVISION))
+            embedding = embedding if embedding is not None else defaults[0]
+            reranker = reranker if reranker is not None else defaults[1]
         self.embedding = embedding or (
             HashingEmbeddingBackend() if mode == "hashing" else SentenceTransformerEmbedding()
         )

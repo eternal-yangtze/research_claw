@@ -9,17 +9,15 @@ sys.path[:0] = [str(ROOT / 'src'), str(ROOT / 'backend' / 'src')]
 os.chdir(ROOT)
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description='Start ResearchClaw API; local .env.web supplies credentials')
+    parser = argparse.ArgumentParser(description='ResearchClaw v0.8 API; shared project environment loader')
     parser.add_argument('--host', default='127.0.0.1')
     parser.add_argument('--port', default=8011, type=int)
     parser.add_argument('--offline', action='store_true', help='Use real deterministic hashing retrieval, no embedding downloads')
-    parser.add_argument('--workspace', help='Optional Web state root; defaults to .env.web configuration')
+    parser.add_argument('--workspace', help='Optional Web state root; defaults to configured workspace')
     args = parser.parse_args()
     if args.workspace:
         os.environ['RESEARCHCLAW_WEB_WORKSPACE'] = str(Path(args.workspace).resolve())
-    from dotenv import load_dotenv
     from researchclaw.core.config import load_project_env
-    load_dotenv(ROOT/'.env.web',override=False)
     load_project_env()
     # Interactive uploads use the text-layer parser; explicit environment values
     # still allow Docling/OCR when the operator needs scanned PDF support.

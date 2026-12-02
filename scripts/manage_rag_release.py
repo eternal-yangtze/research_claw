@@ -27,10 +27,14 @@ def main():
             parser.error('--release and --expected-generation are required for writes')
         snapshot = getattr(registry, args.action)(args.channel, args.release,
                                                  expected_generation=args.expected_generation)
+    elif args.action == 'verify' and args.release:
+        snapshot = registry.inspect(args.release)
     else:
         snapshot = registry.resolve(args.channel)
     manifest = snapshot.manifest
-    print(json.dumps(dict(status='verified', channel=args.channel, release=snapshot.release_id,
+    candidate = args.action == 'verify' and bool(args.release)
+    print(json.dumps(dict(status='verified', scope='candidate' if candidate else 'channel',
+                          channel=None if candidate else args.channel, release=snapshot.release_id,
                           generation=snapshot.generation, manifest_hash=snapshot.manifest_hash,
                           inventory=manifest['inventory'], models=manifest['models']),
                      ensure_ascii=False, indent=2))

@@ -36,6 +36,7 @@ RESEARCH_LEAD = AgentSpec(
         "answer_with_evidence",
         "search_papers",
         "download_pdf",
+        "prepare_time_series_dataset",
         "start_research",
         "prepare_experiment",
         "implement_experiment",
@@ -164,6 +165,14 @@ class ResearchClawApp:
             requires_confirmation=True,
             allowed_agents=frozenset({RESEARCH_LEAD.name}),
         ))
+        from researchclaw.experiments.time_series_data import prepare_time_series_dataset
+        registry.register(ToolSpec(
+            name='prepare_time_series_dataset',
+            description='Download/checksum/parse one catalogued public time series in original units. No training, compression or query result. Requires host confirmation.',
+            input_schema=_schema({'dataset':{'type':'string','enum':['statsmodels_sunspots_annual']}},required=('dataset',)),
+            handler=lambda dataset:prepare_time_series_dataset(self.workspace/'datasets'/'single-series',dataset),
+            risk=ToolRisk.HIGH,requires_confirmation=True,read_only=False,side_effect=True,idempotent=True,
+            timeout_seconds=90,allowed_agents=frozenset({RESEARCH_LEAD.name})))
         registry.register(ToolSpec(
             name="start_research",
             description=(

@@ -18,7 +18,7 @@ os.chdir(ROOT)
 from dotenv import load_dotenv
 from researchclaw.core.config import load_project_env
 
-load_dotenv(ROOT / ".env.web", override=False)
+load_dotenv(ROOT / "config/runtime/.env.web", override=False)
 load_project_env()
 
 try:

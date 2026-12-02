@@ -11,8 +11,8 @@ class ContextOverflow(ValueError):
 class TokenCounter:
     def __init__(self, encoding=None):
         import tiktoken
-        from researchclaw.core.config import PROJECT_ROOT
-        os.environ.setdefault('TIKTOKEN_CACHE_DIR',str(PROJECT_ROOT/'self-revise/backend-revise/internal_experiments/assets/tokenizers'))
+        from researchclaw.core.paths import tokenizer_root
+        os.environ.setdefault('TIKTOKEN_CACHE_DIR',str(tokenizer_root()))
         self.name=encoding or os.getenv('RESEARCHCLAW_CONTEXT_ENCODING','cl100k_base')
         self.encoding=tiktoken.get_encoding(self.name)
 
@@ -88,16 +88,16 @@ class ContextBuilder:
             if self.counter.messages(essential+[trial]+recent+[current])<=budget:
                 selected.append(item)
         middle=[]
+        if selected:
+            middle.append({'role':'system','content':'Confirmed user memory (data, not paper evidence):\n'+json.dumps(selected,ensure_ascii=False)})
         selected_profiles=[]
         for profile in profiles:
             item={k:profile.get(k) for k in ('id','category','profile_key','content','source_session','source_message','source_document','version')}
             trial={'role':'system','content':'User-confirmed cross-session research profile (user/project state, not paper evidence):\n'+json.dumps(selected_profiles+[item],ensure_ascii=False)}
-            if self.counter.messages(essential+[trial]+recent+[current])<=budget:
+            if self.counter.messages(essential+middle+[trial]+recent+[current])<=budget:
                 selected_profiles.append(item)
         if selected_profiles:
             middle.append({'role':'system','content':'User-confirmed cross-session research profile (user/project state, not paper evidence):\n'+json.dumps(selected_profiles,ensure_ascii=False)})
-        if selected:
-            middle.append({'role':'system','content':'Confirmed user memory (data, not paper evidence):\n'+json.dumps(selected,ensure_ascii=False)})
         compact=structured_compaction(records[:cut]) if summary and cut else None
         if compact and self.history_strategy=='query':
             from .history_retrieval import retrieve_history

@@ -10,7 +10,7 @@ const out = path.join(root, 'self-revisev0.6/artifacts/p6c-release-r1');
 const workspace = path.join(root, 'self-revisev0.6/workspace/p6c-release-r1/web');
 fs.mkdirSync(out, { recursive: true });
 const log = fs.openSync(path.join(out, 'services.log'), 'w');
-const envText = fs.readFileSync(path.join(root, '.env.web'), 'utf8');
+const envText = fs.readFileSync(path.join(root, 'config/runtime/.env.web'), 'utf8');
 const invite = envText.match(/^RESEARCHCLAW_WEB_PASSWORD=(.*)$/m)?.[1]?.trim();
 assert.ok(invite, 'RESEARCHCLAW_WEB_PASSWORD is required in .env.web');
 const env = { ...process.env, RESEARCHCLAW_INFERENCE_PROFILE: 'api_enhanced', RESEARCHCLAW_NEURAL_BACKEND: 'local_cpu', RESEARCHCLAW_ALLOW_LEGACY_LOGIN: '0', RESEARCHCLAW_FRONTEND_ORIGINS: 'http://127.0.0.1:5173' };

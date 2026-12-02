@@ -1,4 +1,7 @@
-"""Current development page -> bounded GPU query job -> source-cited local GPT answer."""
+"""Deprecated v0.5 job bridge; unavailable in the clean v0.7 runtime.
+
+Retained only as historical implementation reference. No Web route imports it.
+"""
 import json
 from pathlib import Path
 import re
@@ -7,6 +10,7 @@ import sys
 import time
 
 def answer_fullcorpus(root,question,*,run,training='fullcorpus-gpt-r2-s42',retrieve_only=False):
+    raise RuntimeError('Legacy fullcorpus job bridge is not part of v0.7 runtime; use PublishedRAGRetriever and configured GPU service')
     root=Path(root);base=root/'self-revisev0.5'
     if not re.fullmatch(r'[A-Za-z0-9_-]{1,60}',run) or not re.fullmatch(r'[A-Za-z0-9_-]{1,80}',training):raise ValueError('Simple immutable run/training IDs required')
     if not question.strip():raise ValueError('Nonempty question required')

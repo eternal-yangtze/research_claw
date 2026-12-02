@@ -185,7 +185,7 @@ def main():
     parser.add_argument('--spec', type=Path)
     parser.add_argument('--job-id')
     parser.add_argument('--remote-file')
-    parser.add_argument('--config', type=Path, default=ROOT / '.env.gpu.local')
+    parser.add_argument('--config', type=Path, default=ROOT / 'config/gpu/.env.current.local')
     parser.add_argument('--accept-new-host-key', action='store_true',
                         help='Trust first observed host key and pin locally; never accept changed keys.')
     parser.add_argument('--report', type=Path, help='Save non-secret diagnostic JSON locally')
@@ -201,7 +201,7 @@ def main():
     except ImportError:
         parser.error('Activate project .venv; install: python -m pip install -e ".[gpu-remote]"')
     if not args.config.is_file():
-        parser.error('Config missing. Copy .env.gpu.example to .env.gpu.local and fill it in.')
+        parser.error('Config missing. Copy config/gpu/.env.example to config/gpu/.env.current.local and fill it in.')
     config = dotenv_values(args.config, interpolate=False)
     def setting(name, default=''):
         return os.environ.get(name, config.get(name) or default)
@@ -219,7 +219,7 @@ def main():
     password = setting('GPU_SSH_PASSWORD') or None
     if not password and not key_file:
         password = getpass.getpass('SSH password (hidden): ')
-    known_hosts = ROOT / '.env.gpu.known_hosts'
+    known_hosts = ROOT / 'config/gpu/known_hosts'
     client = paramiko.SSHClient()
     client.load_system_host_keys()
     if known_hosts.exists():

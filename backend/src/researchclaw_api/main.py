@@ -1,4 +1,4 @@
-"""JSON/SSE API only. Static files belong to the independent frontend service."""
+"""Research API with an optional same-origin production WebUI."""
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from dataclasses import replace
@@ -21,7 +21,6 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 import jwt
 from pydantic import BaseModel, Field
-from dotenv import load_dotenv
 
 from researchclaw.application.workflow import RESEARCH_LEAD, ResearchClawApp
 from researchclaw.core.config import PROJECT_ROOT, load_project_env
@@ -36,6 +35,8 @@ class Login(UserIdentity):
 
 
 class Chat(BaseModel):
+    task_id: str | None = None
+    task_version: int | None = Field(default=None, ge=1)
     message: str = Field(min_length=1, max_length=100000)
     project_id: str = Field(default='default', pattern=r'^[a-zA-Z0-9_-]{1,64}$')
     session_id: str | None = Field(default=None, pattern=r'^[a-f0-9]{32}$')
@@ -89,7 +90,6 @@ def tail_text(path, limit):
 
 
 def create_app(*, workspace=None, model_factory=None, password=None, secret=None, inference_gateway=None):
-    load_dotenv(PROJECT_ROOT / '.env.web', override=False)
     load_project_env()
     from researchclaw.core.postgres import preflight
     preflight()
@@ -100,6 +100,15 @@ def create_app(*, workspace=None, model_factory=None, password=None, secret=None
     redis_url=os.getenv('RESEARCHCLAW_REDIS_URL')
     store = WebStore(workspace or os.getenv('RESEARCHCLAW_WEB_WORKSPACE', 'web_workspace'),recover_inflight=not bool(redis_url))
     pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix='researchclaw-api')
+    local_capacity=int(os.getenv('RESEARCHCLAW_LOCAL_CAPACITY','10'))
+    local_slots=threading.BoundedSemaphore(local_capacity)
+    local_pending=set()
+    local_guard=threading.Lock()
+    def release_local(identity):
+        with local_guard:
+            if identity in local_pending:
+                local_pending.remove(identity)
+                local_slots.release()
     queue=None
     if redis_url:
         from .durable import DurableQueue
@@ -111,8 +120,10 @@ def create_app(*, workspace=None, model_factory=None, password=None, secret=None
     @asynccontextmanager
     async def lifespan(app):
         if queue:queue.start(execute_queued)
+        app.state.execution_queue.start()
         try:yield
         finally:
+            app.state.execution_queue.close()
             if queue:queue.close()
             pool.shutdown(wait=True)
 
@@ -173,13 +184,26 @@ def create_app(*, workspace=None, model_factory=None, password=None, secret=None
     def project(owner, identity):
         if not re.fullmatch(r'[a-zA-Z0-9_-]{1,64}', identity):
             raise HTTPException(422, 'Invalid project ID')
-        return store.root / 'users' / owner / 'projects' / identity
+        root = store.root / 'users' / owner / 'projects' / identity
+        if not root.exists():
+            from researchclaw.core.workspace import initialize
+            initialize(root)
+        return root
 
     register_research_context_routes(app,store,current_user,project)
+    from .research_tasks import register_research_task_routes
+    register_research_task_routes(app,store,current_user,project)
+    from .execution_datasets import register_dataset_routes
+    register_dataset_routes(app,store,current_user,project)
+    from .research_execution import register_execution_routes
+    register_execution_routes(app,store,current_user,pool)
+    from .research_plans import register_plan_routes
+    register_plan_routes(app,current_user,project,secret)
 
     @app.get('/api/v1/health')
     def health():
         return {'status': 'ok', 'service': 'backend','inference_profile':inference_gateway.profile.value,
+                'local_admission':{'capacity':local_capacity,'pending':len(local_pending),'workers':2},
                 'model_backends':{backend.value: {**governed.health(),
                     'enabled_by_profile':backend in inference_gateway.PROFILE_BACKENDS[inference_gateway.profile]}
                     for backend,governed in inference_gateway.backends.items()}}
@@ -194,6 +218,16 @@ def create_app(*, workspace=None, model_factory=None, password=None, secret=None
         except Exception:
             raise HTTPException(503, 'A required persistence service is unavailable')
         return {'status': 'ready', 'database': True, 'storage': 'postgresql+qdrant', 'queue':'redis-streams' if queue else 'local'}
+
+    installation_release=os.getenv('RESEARCHCLAW_INSTALLATION_RELEASE','unmanaged')
+    @app.get('/api/v1/installation')
+    def installation():
+        from researchclaw.core.paths import data_root
+        path=data_root()/'installation-ready.json'
+        if not path.is_file():return {'ready':False,'reason':'Actual local knowledge construction has not passed'}
+        report=json.loads(path.read_text(encoding='utf8'))
+        return {'ready':report.get('ready') is True,'checks':report.get('checks',{}),'at':report.get('at'),
+                'installation_id':report.get('installation_id'),'release':installation_release}
 
     @app.post('/api/v1/auth/login')
     def login(body: Login, response: Response):
@@ -255,11 +289,20 @@ def create_app(*, workspace=None, model_factory=None, password=None, secret=None
         response.delete_cookie('researchclaw_session', path='/api')
         return {'status': 'logged_out'}
 
-    def recovery_scope(session_id, owner, project_id):
+    from .accounts import PasswordChange
+    @app.post('/api/v1/auth/change-password')
+    def change_password(body:PasswordChange,owner=Depends(current_user)):
+        accounts.change_password(owner,body.current_password,body.new_password)
+        return {'changed':True}
+
+    def recovery_scope(session_id, owner, project_id, task_id=None):
         with store.connect() as db:
             notes=[dict(r) for r in db.execute('SELECT id,key,content,status,version FROM conversation_memories WHERE source_session=? ORDER BY id',(session_id,))]
-        return {'state':store.state(session_id,owner,project_id),
+            task_row=db.execute('SELECT id,version,payload FROM research_tasks WHERE id=? AND owner=? AND project=? AND session=?',(task_id,owner,project_id,session_id)).fetchone() if task_id else None
+        scope={'state':store.state(session_id,owner,project_id),
                 'messages':store.message_records(session_id,owner,project_id),'notes':notes}
+        if task_id:scope['task']=dict(task_row) if task_row else None
+        return scope
 
     def execute(body, owner, session_id, run_id, history, resume=False):
         from researchclaw.harness.context import ContextBuilder, ContextManagedModel
@@ -303,12 +346,18 @@ def create_app(*, workspace=None, model_factory=None, password=None, secret=None
                 'Maintain session state when the research goal, decisions or pending actions change. '
                 'For questions about earlier dialogue, search_conversation_history with specific entities or alternate terms when context is insufficient; '
                 'read original messages when excerpts are incomplete. Recall notes and history from this session ONLY. '
-                'Do not recall or infer private state, preferences or history from other sessions. Only the paper knowledge base is shared. '
+                'Do not recall or infer private history from other sessions. Explicitly user-confirmed active research profiles in this same owner/project may carry across sessions; do not ignore these supplied profiles. Never use another user or project\'s private data. '
                 'Do not confuse assistant suggestions with user decisions or old values with current corrected values. '
                 'Propose stable preferences as pending memories; only the user may confirm them. '
                 'Use existing evidence-retrieve skill when helpful; discover and load it before invoking.',
                 max_tokens=3000)
-            register_conversation_tools(research.registry,store,session_id,owner,body.project_id,agent.name,context_dir/'tool-artifacts')
+            task = None
+            if body.task_id:
+                from .task_inputs import task_context
+                task = task_context(store,body.task_id,owner,body.project_id,session_id,body.task_version)
+                inputs=task.get('inputs',{})
+                agent=replace(agent,instructions=agent.instructions+'\nCurrent task input snapshot (user context, not scientific evidence). Gate cards are user-authored decisions, not verified results; stale or unconfirmed cards are drafts only. execution_result, when present, is the independent CPU evaluation for its explicitly frozen protocol, dataset and split. Integer RLE results cover only byte representation savings; synthetic results remain synthetic. The a14_bounded_static_p0_only scope covers only constant-block L2 certificates, exact fallback and descriptive warm in-memory query timings/logical accesses; it does not cover pointwise-epsilon PLA/NeaTS/Plato benchmarks, cold cache or physical I/O. Versioned real-data results apply only to that version and split. Do not generalize to other datasets, classification, unmeasured latency or novelty. Its correction supersedes conflicting historical user context. Profile contents are supplied separately when admitted by the context budget:\n'+json.dumps(dict(task_id=task['id'],version=task['version'],card=task['card'],gates=task.get('gates',{}),execution_result=task.get('execution_result'),documents=inputs.get('documents',[]),correction=inputs.get('correction','')),ensure_ascii=False))
+            register_conversation_tools(research.registry,store,session_id,owner,body.project_id,agent.name,context_dir/'tool-artifacts',task_inputs=task.get('inputs',{}) if task else None)
             from researchclaw.application.agent_tools import build_agent_tools
             from researchclaw.harness.research_agent import WORKER, SAFE_TOOLS
             from researchclaw.harness.single_agent import CONTROL_TOOLS
@@ -321,14 +370,21 @@ def create_app(*, workspace=None, model_factory=None, password=None, secret=None
             # The current user message was persisted at run admission.
             tool_headroom = min(4096, window // 4)
             profile=store.profile_entries(owner,body.project_id)
+            if task:
+                selected={p['id'] for p in task.get('inputs',{}).get('profiles',[])}
+                profile=[p for p in profile if p['id'] in selected]
             messages,context_stats=ContextBuilder(window=window,reserve=2048 + tool_headroom).build(records[:-1],body.message,
                 state=store.state(session_id,owner,body.project_id),
                 memories=store.memories(owner,body.project_id,body.message,source_session=session_id),profiles=profile,tools=tools,
                 policy=agent.role+'\n'+agent.instructions)
             context_stats['tool_headroom_reserved'] = tool_headroom
+            if task:
+                context_stats['task_snapshot']=dict(id=task['id'],version=task['version'],inputs=task.get('inputs',{}),gates=task.get('gates',{}),execution_result=task.get('execution_result'))
+            context_stats['adopted_profiles']=[{key:p.get(key) for key in ('id','category','profile_key','version','content','source_session','source_document')}
+                                               for p in profile if p['id'] in context_stats['profile_ids']]
             original_count=len(messages)
             session=Session(session_id,'web_research',messages=messages,
-                            metadata={'owner':owner,'project':body.project_id})
+                            metadata={'owner':owner,'project':body.project_id,**({'task_id':body.task_id,'task_version':body.task_version} if body.task_id else {})})
             model=ContextManagedModel(budgeted,window=window,artifact_root=context_dir/'tool-artifacts')
             store.save_context_snapshot(session_id,owner,body.project_id,context_stats)
             (context_dir/'context.json').write_text(json.dumps(context_stats,ensure_ascii=False),encoding='utf-8')
@@ -352,7 +408,7 @@ def create_app(*, workspace=None, model_factory=None, password=None, secret=None
             result = research_runtime(model, executor, registry, research.traces,engine=selected_engine,
                 journal=journal, artifact_root=context_dir,
                 timeout_seconds=agent_timeout,
-                recovery_scope=lambda:recovery_scope(session_id,owner,body.project_id)).run(session,body.message,run_id,
+                recovery_scope=lambda:recovery_scope(session_id,owner,body.project_id,body.task_id)).run(session,body.message,run_id,
                     task_mode=body.mode,
                     resume=resume,
                     cancellation=cancellations.get(run_id))
@@ -365,6 +421,7 @@ def create_app(*, workspace=None, model_factory=None, password=None, secret=None
             store.finish(run_id, session_id, history + appended, error='Execution failed; inspect private backend logs')
         finally:
             cancellations.pop(run_id,None)
+            release_local(run_id)
 
     def execute_queued(run_id,payload,cancel):
         body=Chat(**payload['body']);owner=payload['owner']
@@ -379,7 +436,16 @@ def create_app(*, workspace=None, model_factory=None, password=None, secret=None
     def chat(body: Chat, owner=Depends(current_user)):
         if not body.message.strip():
             raise HTTPException(422, 'Message must not be blank')
+        if body.session_id:
+            from .local_workbench import historical_session
+            if historical_session(store,body.session_id,owner,body.project_id):
+                raise HTTPException(409,'这是只读历史回放，原始聊天保持本地。请开启新对话继续研究。')
         session_id = body.session_id or uuid.uuid4().hex
+        if body.task_id:
+            from .task_inputs import task_context
+            task_context(store,body.task_id,owner,body.project_id,session_id,body.task_version)
+        elif body.task_version is not None:
+            raise HTTPException(422,'task_version requires task_id')
         try:
             history = store.session(session_id, owner, body.project_id) if body.session_id else []
             run_id = uuid.uuid4().hex
@@ -389,6 +455,10 @@ def create_app(*, workspace=None, model_factory=None, password=None, secret=None
                 ContextBuilder(window=int(os.getenv('RESEARCHCLAW_CONTEXT_WINDOW','16384'))).build([],body.message)
             except ValueError as error:
                 raise HTTPException(413,str(error))
+            if not queue:
+                if not local_slots.acquire(blocking=False):
+                    raise HTTPException(429,'本机任务队列已满，请稍后再试')
+                with local_guard:local_pending.add(run_id)
             accounts.admit_request(owner)
             concurrency = 1 + sum(
                 int(health.get('active', 0)) + int(health.get('waiting', 0))
@@ -398,13 +468,19 @@ def create_app(*, workspace=None, model_factory=None, password=None, secret=None
             accepted=store.create_run(run_id, session_id, owner, body.project_id, bool(body.session_id),body.message,
                 durable_payload={'body':body.model_dump(),'owner':owner} if queue else None,request_key=body.request_id)
             if accepted!=run_id:
+                release_local(run_id)
                 old=store.run(accepted,owner)
                 return {'run_id':accepted,'session_id':old['session'],'status':old['status'],'deduplicated':True}
         except KeyError:
+            if 'run_id' in locals():release_local(run_id)
             raise HTTPException(404, 'Unknown session')
         except ValueError as error:
+            if 'run_id' in locals():release_local(run_id)
             from .durable import QueueFull
             raise HTTPException(429 if isinstance(error,QueueFull) else 409,str(error))
+        except Exception:
+            if 'run_id' in locals():release_local(run_id)
+            raise
         if queue:
             # Outbox repair also publishes this committed admission if Redis is down.
             try:queue.publish(run_id)
@@ -456,12 +532,17 @@ def create_app(*, workspace=None, model_factory=None, password=None, secret=None
             pending=saved.get('pending_tool')
             if pending and pending['tool'] not in RECOVERY_READS:
                 raise ValueError('Ambiguous non-read outcome; inspect effects instead of replaying')
-            if saved.get('scope_digest')!=digest(recovery_scope(sid,owner,project_id)):
+            snapshot=saved['input_snapshot']
+            binding={key:snapshot['metadata'][key] for key in ('task_id','task_version') if key in snapshot['metadata']}
+            if binding:
+                from .task_inputs import task_context
+                task_context(store,binding.get('task_id'),owner,project_id,sid,binding.get('task_version'))
+            if saved.get('scope_digest')!=digest(recovery_scope(sid,owner,project_id,binding.get('task_id'))):
                 raise ValueError('Session changed since checkpoint; start a new turn')
             if saved.get('recovery_count',0)>=2:
                 raise ValueError('Recovery attempt limit reached')
             snapshot=saved['input_snapshot']
-            if snapshot['metadata']!={'owner':owner,'project':project_id} or snapshot['session_id']!=sid:
+            if snapshot['metadata']!={'owner':owner,'project':project_id,**binding} or snapshot['session_id']!=sid:
                 raise ValueError('Recovery input is outside authenticated scope')
             # History already ends with this turn's persisted user message.
             if not history or history[-1]!={'role':'user','content':snapshot['user_message']}:
@@ -471,7 +552,7 @@ def create_app(*, workspace=None, model_factory=None, password=None, secret=None
             raise HTTPException(404,'Unknown run/session')
         except ValueError as error:
             raise HTTPException(409,str(error))
-        body=Chat(message=snapshot['user_message'],project_id=project_id,session_id=sid)
+        body=Chat(message=snapshot['user_message'],project_id=project_id,session_id=sid,**binding)
         if queue:
             try:queue.publish(run_id)
             except Exception:logging.warning('Recovery admitted; Redis publication deferred')
@@ -532,7 +613,8 @@ def create_app(*, workspace=None, model_factory=None, password=None, secret=None
             rid=uuid.uuid4().hex
             message = '我已确认：' + {'download_pdf': '下载论文并暂存',
                 'ingest_documents': '增量构建论文知识库',
-                'implement_experiment': '提交已确认的实验实现'}.get(row['action'], row['action'])
+                'implement_experiment': '提交已确认的实验实现',
+                'prepare_time_series_dataset': '下载并校验公开单组时间序列'}.get(row['action'], row['action'])
             store.create_run(rid,sid,owner,body.project_id,True,message)
         except KeyError:
             raise HTTPException(404,'Unknown action')
@@ -544,8 +626,11 @@ def create_app(*, workspace=None, model_factory=None, password=None, secret=None
                 research=ResearchClawApp(workspace)
                 research.artifact_root=workspace/'runs'/rid/'artifacts'
                 research.artifact_root.mkdir(parents=True,exist_ok=True)
-                inner=model_factory() if model_factory else OpenAICompatibleModel(max_attempts=1)
-                research._active_model=BudgetedModel(inner,workspace/'model_calls'/rid,180000)
+                # Pure public downloads/preparation must work without a model
+                # credential or a paid model dispatch. Coding still binds its model.
+                if row['action']=='implement_experiment':
+                    inner=model_factory() if model_factory else OpenAICompatibleModel(max_attempts=1)
+                    research._active_model=BudgetedModel(inner,workspace/'model_calls'/rid,180000)
                 if row['action'] == 'ingest_documents':
                     frozen = json.loads(row['frozen_inputs'])
                     frozen = {p: h for p, h in frozen.items() if p.lower().endswith('.pdf')}
@@ -629,6 +714,10 @@ def create_app(*, workspace=None, model_factory=None, password=None, secret=None
     @app.post('/api/v1/sessions', status_code=201)
     def new_session(body: SessionEdit, owner=Depends(current_user)):
         project(owner, body.project_id)
+        if body.source_session:
+            from .local_workbench import historical_session
+            if historical_session(store,body.source_session,owner,body.project_id):
+                raise HTTPException(409,'只读历史不能分支为模型上下文；请开启空白新对话。')
         try:
             identity = (store.branch_session(body.source_session,owner,body.project_id,body.title or '分支对话')
                         if body.source_session else store.new_session(owner,body.project_id,body.title or '新对话'))
@@ -664,14 +753,19 @@ def create_app(*, workspace=None, model_factory=None, password=None, secret=None
         try:
             messages=store.session(identity, owner, project_id)
             metadata=next(s for s in store.sessions(owner,project_id) if s['id']==identity)
+            from .local_workbench import historical_session
+            historical=historical_session(store,identity,owner,project_id)
             return {'messages':messages,'message_records':store.message_records(identity,owner,project_id),
-                    'state':store.state(identity,owner,project_id),**metadata}
+                    'state':store.state(identity,owner,project_id),'history_import':historical,'read_only':bool(historical),**metadata}
         except KeyError:
             raise HTTPException(404, 'Unknown session')
 
     @app.post('/api/v1/sessions/{identity}/suggest-title')
     def suggest_title(identity: str, body: SessionEdit, owner=Depends(current_user)):
         project(owner, body.project_id)
+        from .local_workbench import historical_session
+        if historical_session(store,identity,owner,body.project_id):
+            raise HTTPException(409,'历史原文保持本地，请手动修改标题。')
         try:
             messages = store.session(identity, owner, body.project_id)
             text = '\n'.join(str(m.get('content', ''))[:1200] for m in messages if m.get('role') == 'user')[:3600]
@@ -850,4 +944,11 @@ def create_app(*, workspace=None, model_factory=None, password=None, secret=None
     install_workbench(app, project, current_user, pool)
     from .library import install_library
     install_library(app, project, current_user, pool, actions)
+    from .local_workbench import register_local_workbench
+    register_local_workbench(app, store, current_user, administrator, project)
+    # Production WebUI and API share one origin; no development proxy is needed.
+    from fastapi.staticfiles import StaticFiles
+    ui = PROJECT_ROOT / 'frontend/dist'
+    if os.getenv('RESEARCHCLAW_SERVE_WEB_UI')=='1' and (ui / 'index.html').is_file():
+        app.mount('/', StaticFiles(directory=ui, html=True), name='local-web-ui')
     return app

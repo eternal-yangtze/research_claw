@@ -68,7 +68,8 @@ class CUDAModels:
                 if adapter is not None:
                     from .trained_reranker import adapter_identity
                     from .qwen_reranker import QwenReranker
-                    root=Path(__file__).resolve().parents[3]/'self-revisev0.5'
+                    from researchclaw.core.paths import release_root
+                    root=release_root()
                     if not isinstance(adapter,dict) or not isinstance(adapter.get('directory'),str):
                         raise RequestError('Explicit adapter identity required')
                     directory=(root/adapter['directory']).resolve()
@@ -209,7 +210,8 @@ def make_server(backend, token, *, port=8766, inference_queue=None):
 
 def serve(port=8766):
     import fcntl
-    root=Path(__file__).resolve().parents[3]/'self-revisev0.5'
+    from researchclaw.core.paths import release_root
+    root=release_root()
     state=root/'workspace/gpu-online';state.mkdir(parents=True,exist_ok=True)
     os.chmod(state,0o700)
     lock=(state/'service.lock').open('a')

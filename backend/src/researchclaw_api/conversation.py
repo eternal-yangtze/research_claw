@@ -218,6 +218,7 @@ CREATE INDEX research_profile_scope ON research_profile_entries(owner,project,st
                 self._owned(db,source_session,owner,project)
         identity=uuid.uuid4().hex
         with self.connect() as db:
+            db.execute('SELECT pg_advisory_xact_lock(hashtext(?))',(f'document:{owner}:{project}:{content_hash}',))
             previous=db.execute('SELECT id FROM research_context_documents WHERE owner=? AND project=? AND content_hash=?',
                                 (owner,project,content_hash)).fetchone()
             if previous:return previous['id'],False
@@ -250,11 +251,12 @@ CREATE INDEX research_profile_scope ON research_profile_entries(owner,project,st
         rows.sort(key=lambda row:(-row['relevance'],row['filename'],row['ordinal']))
         return rows[:limit]
 
-    def save_profile_entry(self,owner,project,category,key,content,*,source_session=None,source_message=None,source_document=None,explicit=False):
+    def save_profile_entry(self,owner,project,category,key,content,*,source_session=None,source_message=None,source_document=None,explicit=False,expected_id=None):
         categories={'initial_idea','current_idea','constraint','experiment_design','experiment_result','research_decision','coding_handoff'}
         if category not in categories:raise ValueError('Unsupported research profile category')
         if not key.strip() or len(key)>160 or not content.strip() or len(content)>12000:raise ValueError('Invalid bounded profile entry')
         with self.connect() as db:
+            db.execute('SELECT pg_advisory_xact_lock(hashtext(?))',(f'profile-change:{owner}:{project}',))
             if source_session:self._owned(db,source_session,owner,project,True)
             if source_message:
                 row=db.execute('SELECT 1 FROM conversation_messages m JOIN sessions s ON s.id=m.session WHERE m.id=? AND s.owner=? AND s.project=?',(source_message,owner,project)).fetchone()
@@ -262,29 +264,44 @@ CREATE INDEX research_profile_scope ON research_profile_entries(owner,project,st
             if source_document and not db.execute('SELECT 1 FROM research_context_documents WHERE id=? AND owner=? AND project=?',(source_document,owner,project)).fetchone():raise ValueError('Unknown owned source document')
             db.execute('SELECT pg_advisory_xact_lock(hashtext(?))',(f'profile:{owner}:{project}:{category}:{key}',))
             old=db.execute("SELECT id,version FROM research_profile_entries WHERE owner=? AND project=? AND category=? AND profile_key=? AND status='active' ORDER BY version DESC",(owner,project,category,key)).fetchone()
-            if explicit and old:db.execute("UPDATE research_profile_entries SET status='superseded' WHERE owner=? AND project=? AND category=? AND profile_key=? AND status='active'",(owner,project,category,key))
+            if expected_id is not None and (not old or old['id']!=expected_id):
+                raise ValueError('画像已被修改或停用，请刷新当前版本')
+            highest=db.execute('SELECT COALESCE(MAX(version),0) FROM research_profile_entries WHERE owner=? AND project=? AND category=? AND profile_key=?',(owner,project,category,key)).fetchone()[0]
+            if explicit and old:
+                from .task_inputs import invalidate_profile_tasks
+                invalidate_profile_tasks(db,owner,project,old['id'])
+                db.execute("UPDATE research_profile_entries SET status='superseded' WHERE owner=? AND project=? AND category=? AND profile_key=? AND status='active'",(owner,project,category,key))
             identity=uuid.uuid4().hex
             db.execute('INSERT INTO research_profile_entries(id,owner,project,category,profile_key,content,status,version,supersedes,source_session,source_message,source_document,method) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)',
-                       (identity,owner,project,category,key,content,'active' if explicit else 'proposed',(old['version']+1) if old else 1,old['id'] if old and explicit else None,source_session,source_message,source_document,'explicit-user' if explicit else 'agent-proposed'))
+                       (identity,owner,project,category,key,content,'active' if explicit else 'proposed',highest+1,old['id'] if old and explicit else None,source_session,source_message,source_document,'explicit-user' if explicit else 'agent-proposed'))
         return identity
 
     def profile_entries(self,owner,project,*,include_proposed=False,history=False):
         with self.connect() as db:
             status="status IN ('active','proposed')" if include_proposed else "status='active'"
-            if history:status="status<>'deleted'"
+            if history:status='TRUE'
             return [dict(r) for r in db.execute(f'''SELECT * FROM research_profile_entries WHERE owner=? AND project=? AND {status}
                 ORDER BY category,profile_key,version DESC,created_at DESC''',(owner,project))]
 
     def profile_action(self,identity,owner,project,action):
         with self.connect() as db:
+            db.execute('SELECT pg_advisory_xact_lock(hashtext(?))',(f'profile-change:{owner}:{project}',))
             row=db.execute('SELECT * FROM research_profile_entries WHERE id=? AND owner=? AND project=? FOR UPDATE',(identity,owner,project)).fetchone()
             if not row:raise KeyError(identity)
-            if action=='delete':db.execute("UPDATE research_profile_entries SET status='deleted' WHERE id=?",(identity,));return
+            if action=='delete':
+                if row['status']=='deleted':return
+                from .task_inputs import invalidate_profile_tasks
+                invalidate_profile_tasks(db,owner,project,identity)
+                db.execute("UPDATE research_profile_entries SET status='deleted' WHERE id=?",(identity,));return
             if action!='confirm' or row['status']!='proposed':raise ValueError('Invalid profile transition')
             db.execute('SELECT pg_advisory_xact_lock(hashtext(?))',(f"profile:{owner}:{project}:{row['category']}:{row['profile_key']}",))
             old=db.execute("SELECT id,version FROM research_profile_entries WHERE owner=? AND project=? AND category=? AND profile_key=? AND status='active' ORDER BY version DESC",(owner,project,row['category'],row['profile_key'])).fetchone()
-            if old:db.execute("UPDATE research_profile_entries SET status='superseded' WHERE id=?",(old['id'],))
-            db.execute("UPDATE research_profile_entries SET status='active',version=?,supersedes=?,method='user-confirmed' WHERE id=?",((old['version']+1) if old else 1,old['id'] if old else None,identity))
+            if old:
+                from .task_inputs import invalidate_profile_tasks
+                invalidate_profile_tasks(db,owner,project,old['id'])
+                db.execute("UPDATE research_profile_entries SET status='superseded' WHERE id=?",(old['id'],))
+            highest=db.execute('SELECT COALESCE(MAX(version),0) FROM research_profile_entries WHERE owner=? AND project=? AND category=? AND profile_key=? AND id<>?',(owner,project,row['category'],row['profile_key'],identity)).fetchone()[0]
+            db.execute("UPDATE research_profile_entries SET status='active',version=?,supersedes=?,method='user-confirmed' WHERE id=?",(max(row['version'],highest+1),old['id'] if old else None,identity))
 
     def memory_action(self, mid, owner, project, action):
         with self.connect() as db:

@@ -18,7 +18,7 @@ CREATE TABLE agent_actions (
  status TEXT NOT NULL DEFAULT 'pending', token_hash TEXT, expires DOUBLE PRECISION,
  result TEXT, created DOUBLE PRECISION NOT NULL);
 """
-ALLOWED_ACTIONS = {"download_pdf", "ingest_documents", "implement_experiment"}
+ALLOWED_ACTIONS = {"download_pdf", "ingest_documents", "implement_experiment", "prepare_time_series_dataset"}
 
 
 class ActionStore:

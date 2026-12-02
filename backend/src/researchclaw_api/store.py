@@ -31,6 +31,9 @@ CREATE TABLE web_jobs (
 class WebStore(ConversationStore):
     def __init__(self, root, *, recover_inflight=True):
         self.root = Path(root).resolve()
+        if not self.root.exists():
+            from researchclaw.core.workspace import initialize
+            initialize(self.root)
         self.root.mkdir(parents=True, exist_ok=True)
         self.path = self.root / 'web-runtime-binding.json'
         self.database = PostgresDatabase(self.root, kind='web')

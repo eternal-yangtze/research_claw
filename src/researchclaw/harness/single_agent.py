@@ -25,6 +25,9 @@ from researchclaw.coding.budget import BudgetAdmissionError
 POLICY=COMMON+"""
 ROLE: ResearchAgent. You are ONE research agent with a host-owned LangGraph executor.
 Decide the next useful action from the current user request, session context and observations.
+Scope task acceptance to the actual request. Optional implementation internals are not
+mandatory deliverables. Preserve corrections in the current answer without claiming a
+durable memory write. Report optional evidence gaps separately from unmet requirements.
 No mandatory research stages. Answer greetings directly, clarify missing intent, update session
 state when requested, search local paper evidence for scientific facts. Preserve corrections,
 negation and error metrics; use precise English searches for the English paper library.

@@ -85,7 +85,7 @@ def complete_run(opener, admission, question_id):
 
 
 def main():
-    invite = dotenv_values(ROOT / ".env.web").get("RESEARCHCLAW_WEB_PASSWORD")
+    invite = dotenv_values(ROOT / "config/runtime/.env.web").get("RESEARCHCLAW_WEB_PASSWORD")
     if not invite:
         raise RuntimeError("RESEARCHCLAW_WEB_PASSWORD is missing")
     opener = client()

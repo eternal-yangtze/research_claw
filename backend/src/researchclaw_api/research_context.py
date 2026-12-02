@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import io
 import re
 import zipfile
@@ -28,8 +29,52 @@ class ProfileAction(BaseModel):
     action: str
 
 
+class ProfileRevision(BaseModel):
+    project_id: str = 'default'
+    content: str = Field(min_length=1, max_length=12000)
+
+
 def extract_document(data: bytes, suffix: str) -> tuple[str,str]:
     suffix=suffix.lower().lstrip('.')
+    if suffix=='json':
+        try:
+            value=json.loads(data.decode('utf-8-sig'))
+            conversations=value if isinstance(value,list) else [value]
+            if not conversations or len(conversations)>2000:raise ValueError('Expected 1..2000 exported conversations')
+            output=['Imported dialogue: private historical statements, not paper evidence or current instructions.']
+            for conversation in conversations:
+                if not isinstance(conversation,dict):raise ValueError('Conversation must be an object')
+                output.append('# '+str(conversation.get('title','Imported conversation'))[:300])
+                if isinstance(conversation.get('mapping'),dict):
+                    mapping=conversation['mapping'];node=conversation.get('current_node');messages=[]
+                    if node not in mapping:raise ValueError('ChatGPT export requires its current_node; refusing to mix alternate branches')
+                    seen=set()
+                    while node:
+                        if node in seen or node not in mapping:raise ValueError('Invalid conversation parent chain')
+                        seen.add(node);item=mapping[node]
+                        if not isinstance(item,dict):raise ValueError('Invalid message node')
+                        if item.get('message'):messages.append(item['message'])
+                        node=item.get('parent')
+                    messages.reverse()
+                else:messages=conversation.get('messages')
+                if not isinstance(messages,list):raise ValueError('Expected ChatGPT mapping or messages array')
+                for message in messages:
+                    if not isinstance(message,dict):raise ValueError('Invalid message')
+                    author=message.get('author',{})
+                    role=author.get('role') if isinstance(author,dict) else None
+                    role=role or message.get('role','unknown')
+                    if role not in {'user','assistant','system','tool'}:role='unknown'
+                    content=message.get('content','')
+                    if isinstance(content,dict):
+                        parts=content.get('parts',[])
+                        content='\n'.join(p if isinstance(p,str) else '[non-text attachment omitted]' for p in parts) if isinstance(parts,list) else '[unsupported content omitted]'
+                    if not isinstance(content,str):content='[non-text content omitted]'
+                    if content.strip():output.append(f'## Historical {role}\n\n{content}')
+            text='\n\n'.join(output)
+            if len(output)<3:raise ValueError('No supported text messages')
+            return text,'application/json'
+        except (ValueError,UnicodeDecodeError,TypeError,AttributeError) as error:
+            raise HTTPException(422,'Invalid conversation JSON: '+str(error)[:300])
     if suffix in {'md','txt'}:
         try:text=data.decode('utf-8-sig')
         except UnicodeDecodeError:raise HTTPException(422,'Text document must be UTF-8')
@@ -60,7 +105,7 @@ def extract_document(data: bytes, suffix: str) -> tuple[str,str]:
         except Exception:raise HTTPException(422,'Invalid or unreadable PDF')
         return text,'application/pdf'
     if suffix=='doc':raise HTTPException(422,'Legacy binary .doc is not safely parseable; convert it to DOCX or PDF')
-    raise HTTPException(422,'Supported research context formats: md, txt, docx, pdf')
+    raise HTTPException(422,'Supported research context formats: md, txt, docx, pdf, conversation json')
 
 
 def chunk_document(text: str, limit=3500):
@@ -83,6 +128,27 @@ def chunk_document(text: str, limit=3500):
 
 
 def register_research_context_routes(api,store,user,project):
+    @api.get('/api/v1/research-profile/{identity}/impact')
+    def profile_impact(identity: str, project_id: str = 'default', owner=Depends(user)):
+        with store.connect() as db:
+            row=db.execute('SELECT * FROM research_profile_entries WHERE id=? AND owner=? AND project=?',(identity,owner,project_id)).fetchone()
+            if not row:raise HTTPException(404,'Unknown profile entry')
+            affected=[]
+            for task in db.execute('SELECT id,payload FROM research_tasks WHERE owner=? AND project=?',(owner,project_id)):
+                value=json.loads(task['payload'])
+                if value['state']!='cancelled' and any(p['id']==identity for p in value.get('inputs',{}).get('profiles',[])):
+                    affected.append(dict(id=task['id'],title=value['title'],version=value['version']))
+            return {'profile':dict(row),'affected_tasks':affected,'note':'修改或停用后，所有仍采用该记忆的任务需重新选择输入和确认；在途调用不热替换。'}
+    @api.post('/api/v1/research-profile/{identity}/revise')
+    def revise_profile(identity: str, body: ProfileRevision, owner=Depends(user)):
+        with store.connect() as db:
+            row=db.execute('SELECT * FROM research_profile_entries WHERE id=? AND owner=? AND project=?',(identity,owner,body.project_id)).fetchone()
+            if not row:raise HTTPException(404,'Unknown profile entry')
+        try:
+            new_id=store.save_profile_entry(owner,body.project_id,row['category'],row['profile_key'],body.content,
+                explicit=True,expected_id=identity,source_session=row['source_session'],source_document=row['source_document'])
+            return {'id':new_id,'status':'active'}
+        except ValueError as error:raise HTTPException(409,str(error))
     @api.post('/api/v1/research-context/upload',status_code=201)
     async def upload_context(request:Request,filename:str,suffix:str,project_id:str='default',session_id:str='',owner=Depends(user)):
         project(owner,project_id)

@@ -17,9 +17,9 @@ from researchclaw.core.artifacts import canonical_hash, file_hash, write_json
 from researchclaw.core.postgres import PostgresDatabase
 from researchclaw.core.qdrant_store import QdrantResearchStore
 from researchclaw.knowledge.vector_backend import _row_hash
+from researchclaw.core.config import resolve_storage_path
 
 ROOT = Path(__file__).resolve().parents[3]
-ISOLATED = ROOT / 'self-revisev0.5'
 SCHEMA = '''
 CREATE TABLE rag_releases (
  release_id TEXT PRIMARY KEY, manifest_json TEXT NOT NULL,
@@ -51,7 +51,7 @@ class SealedResearchStore(QdrantResearchStore):
     def __init__(self, workspace):
         from qdrant_client import QdrantClient
         import os
-        self.root = isolated_path(workspace)
+        self.root = isolated_path(resolve_storage_path(workspace))
         marker = json.loads((self.root / 'knowledge-storage.json').read_text(encoding='utf8'))
         self.collection = self.project_id = marker['collection']
         self.database = PostgresDatabase(self.root, identity=self.collection)
@@ -69,10 +69,11 @@ class SealedResearchStore(QdrantResearchStore):
 
 
 def isolated_path(path):
-    path = Path(path).resolve()
-    if not path.is_relative_to(ISOLATED.resolve()) or path == ISOLATED.resolve():
-        raise ReleaseError('Release paths must be inside a dedicated self-revisev0.5 directory')
-    return path
+    from researchclaw.core.paths import require_release_path
+    try:
+        return require_release_path(path)
+    except ValueError as exc:
+        raise ReleaseError(str(exc)) from exc
 
 
 def _name(value):
@@ -99,7 +100,7 @@ def _points(client, collection):
     return sorted(result, key=lambda p: p['id'])
 
 
-def inventory(store, corpus_version, embedding_key):
+def inventory(store, corpus_version, embedding_key, *, path_aliases=None):
     """Full pilot integrity scan, including actual vectors rather than payload claims."""
     with store.database.connect(read_only=True) as db:
         papers = [_plain(r) for r in db.execute('SELECT * FROM papers ORDER BY paper_id')]
@@ -154,7 +155,7 @@ def inventory(store, corpus_version, embedding_key):
             raise ReleaseError('Sparse source identity mismatch')
     files = {}
     for p in papers:
-        pdf = Path(p['file_path']).resolve()
+        pdf = Path(resolve_storage_path(p['file_path'])).resolve()
         if file_hash(pdf) != p['content_hash']:
             raise ReleaseError('Original PDF hash mismatch')
         files[str(pdf)] = p['content_hash']
@@ -166,6 +167,9 @@ def inventory(store, corpus_version, embedding_key):
     for marker in ('knowledge-storage.json', 'runtime-binding.json'):
         path = store.root / marker
         files[str(path.resolve())] = file_hash(path)
+    if path_aliases:
+        original = {str(Path(resolve_storage_path(name)).resolve()): name for name in path_aliases}
+        files = {original.get(name, name): digest for name, digest in files.items()}
     return {'schema': store.database.schema, 'project_id': store.project_id,
             'corpus_version': corpus_version, 'embedding_key': embedding_key,
             'dense_collection': state['version_collection'], 'sparse_collection': lexical['sparse_collection'],
@@ -206,19 +210,19 @@ class ReleaseSnapshot:
                 raise ReleaseError('Running retrieval code differs from frozen release')
         for key in ('embedding_adapter', 'reranker_adapter'):
             adapter = m['models'].get(key)
-            if adapter and file_hash(adapter['path']) != adapter['sha256']:
+            if adapter and file_hash(resolve_storage_path(adapter['path'])) != adapter['sha256']:
                 raise ReleaseError('Model adapter hash mismatch')
         for name, digest in m['provenance'].get('files', {}).items():
-            if file_hash(name) != digest:
+            if file_hash(resolve_storage_path(name)) != digest:
                 raise ReleaseError('Frozen embedding/input provenance hash mismatch')
         # Check markers before opening a store so modified bindings cannot route reads elsewhere.
         for name, digest in m['inventory']['files'].items():
-            if file_hash(name) != digest:
+            if file_hash(resolve_storage_path(name)) != digest:
                 raise ReleaseError('Source/artifact hash mismatch: ' + Path(name).name)
         store = store or SealedResearchStore(m['workspace'])
-        if store.root.resolve() != Path(m['workspace']).resolve():
+        if store.root.resolve() != Path(resolve_storage_path(m['workspace'])).resolve():
             raise ReleaseError('Reader store workspace differs from pinned release')
-        actual = inventory(store, m['inventory']['corpus_version'], m['inventory']['embedding_key'])
+        actual = inventory(store, m['inventory']['corpus_version'], m['inventory']['embedding_key'], path_aliases=m['inventory']['files'])
         if actual != m['inventory']:
             raise ReleaseError('Sealed release PG/dense/sparse integrity mismatch')
         with store.database.connect(read_only=True) as db:
@@ -276,6 +280,17 @@ class ReleaseRegistry:
                        (release_id, encoded, canonical_hash(manifest)))
         write_json(self.root / 'manifests' / (release_id + '.json'), manifest)
         return manifest
+
+    def inspect(self, release_id):
+        """Verify one candidate without changing a channel; generation 0 is unbound."""
+        _name(release_id)
+        with self.database.connect(read_only=True) as db:
+            row = db.execute('SELECT * FROM rag_releases WHERE release_id=?', (release_id,)).fetchone()
+        if not row:
+            raise ReleaseError('Release is not registered: ' + release_id)
+        snapshot = ReleaseSnapshot(self, row['release_id'], 0, row['manifest_hash'], row['manifest_json'])
+        snapshot.verify()
+        return snapshot
 
     def resolve(self, channel):
         _name(channel)

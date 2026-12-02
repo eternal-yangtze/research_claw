@@ -118,7 +118,32 @@ class LiteratureSearch:
             "sources": [status.__dict__ for status in sorted(statuses, key=lambda item: item.source)],
         }
 
-    def _arxiv(self, query: str, limit: int) -> list[Paper]:
+    def search_metadata(self, query: str, *, sources=('arxiv', 'crossref'), limit=3, recent=False) -> dict:
+        """Bounded read-only discovery, without inserting into a user's library.
+
+        Metadata is discovery evidence, never proof of method equivalence.
+        Failures stay visible instead of becoming negative novelty judgments.
+        """
+        if not isinstance(query, str) or not query.strip() or len(query) > 1000:
+            raise ValueError('Use a nonempty query of at most 1000 characters')
+        if not 1 <= limit <= 5 or not sources or len(sources) > 3:
+            raise ValueError('Bounded search requires 1..5 results and 1..3 sources')
+        if any(s not in self.connectors for s in sources):
+            raise ValueError('Unknown metadata source')
+        papers, statuses = [], []
+        for source in sources:
+            try:
+                found = (self._arxiv(query, limit, sort_by='submittedDate')
+                         if source == 'arxiv' and recent else self.connectors[source](query, limit))
+                papers.extend(asdict(p) for p in found)
+                statuses.append(dict(source=source, status='success', count=len(found)))
+            except Exception as error:
+                statuses.append(dict(source=source, status='failed', error=type(error).__name__ + ': ' + str(error)[:400]))
+        return dict(papers=papers, sources=statuses, searched_at=_now(), recent=recent,
+                    evidence_level='metadata_and_abstract_only',
+                    verdict='unknown', note='Search results cannot establish global novelty or identical method; failed/empty search is not proof of absence.')
+
+    def _arxiv(self, query: str, limit: int, *, sort_by: str = 'relevance') -> list[Paper]:
         """Search arXiv's public Atom API.
 
         Query quoting, pacing, metadata mapping, and PDF URL handling are
@@ -130,7 +155,7 @@ class LiteratureSearch:
             "search_query": search_query,
             "start": 0,
             "max_results": min(max(1, limit), 100),
-            "sortBy": "relevance",
+            "sortBy": sort_by,
             "sortOrder": "descending",
         })
         with self._arxiv_lock:

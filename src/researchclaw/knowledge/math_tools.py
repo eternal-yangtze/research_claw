@@ -10,7 +10,8 @@ import uuid
 from researchclaw.knowledge.evaluation_runs import freeze_json, record_request
 
 ROOT = Path(__file__).resolve().parents[3]
-ARTIFACTS = ROOT / 'self-revisev0.5/artifacts/p2m'
+from researchclaw.core.paths import data_root
+ARTIFACTS = data_root() / 'artifacts/math'
 IMAGE = 'researchclaw-math:sympy-1.14-v1'
 
 

@@ -210,6 +210,10 @@ class ToolExecutor:
                 run_id, session, agent, self, effective_deadline, cancellation))
                       if spec.contextual else spec.handler(**call.arguments))
             serialized = json.dumps(output, ensure_ascii=False, default=str)
+            # The same JSON-native value must reach both the model and durable
+            # graph state. Database rows may contain datetime/Decimal objects;
+            # retaining those after preview serialization breaks checkpoints.
+            output = json.loads(serialized)
             truncated = len(serialized) > spec.max_output_chars
             result = ToolResult(
                 "success",

@@ -412,9 +412,8 @@ def build_corpus(workspace: str | Path, sources: Iterable[tuple[str, Path]], *, 
     parser_fingerprint = LAYOUT_PARSER if chunk_policy in (LAYOUT_CHUNK_POLICY, PARAGRAPH_POLICY) else PARSER_FINGERPRINT
     workspace = Path(workspace).resolve()
     if chunk_policy in (TOKEN_CHUNK_POLICY, LAYOUT_CHUNK_POLICY, PARAGRAPH_POLICY):
-        v05_root = Path(__file__).resolve().parents[3] / 'self-revisev0.5'
-        if not workspace.is_relative_to(v05_root.resolve()):
-            raise ValueError('0.5 token-safe builds require an isolated workspace inside self-revisev0.5')
+        from researchclaw.core.paths import require_release_path
+        require_release_path(workspace)
         manifest = workspace / 'rag-search-index.json'
         if manifest.exists():
             raise ValueError('New token-safe builds require a fresh isolated workspace and corpus release')

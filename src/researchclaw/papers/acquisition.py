@@ -302,10 +302,16 @@ class AcquisitionDAG:
 
     def _input_hash(self, stage: str, idea: Idea, state: PaperState) -> str:
         paper = state.paper
+        # Acquisition enriches these local output fields on the persisted paper.
+        # They are not new scholarly inputs on the next search. Source bytes,
+        # parsed artifacts and model/parser revisions are checked separately.
+        scholarly_input = asdict(paper)
+        for field in ('file_path', 'content_hash', 'parser_version', 'quality_status', 'source_archive_path'):
+            scholarly_input.pop(field, None)
         base: dict[str, Any] = {
             "dag_version": DAG_VERSION,
             "stage": stage,
-            "paper": asdict(paper),
+            "paper": scholarly_input,
         }
         if stage in {"compress_l0_l1", "analyze_full_text"}:
             base["idea"] = asdict(idea)

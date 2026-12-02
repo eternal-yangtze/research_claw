@@ -58,7 +58,7 @@ def main() -> None:
         "scripts/evaluate_v06_p0_failures.py",
         "scripts/prepare_v06_p0.py",
         "self-revise/backend-revise/tests/inference/test_local_generation.py",
-        ".env.cpu.example",
+        "config/cpu.env.example",
         "pyproject.toml",
     ]
     status = git("status", "--short").splitlines()

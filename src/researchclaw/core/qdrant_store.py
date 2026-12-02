@@ -72,9 +72,16 @@ class QdrantResearchStore(ResearchStore):
     def __init__(self, workspace, *, client=None, recover=True):
         from qdrant_client import QdrantClient
         self.root = Path(workspace).resolve()
+        if not self.root.exists():
+            from .workspace import initialize
+            initialize(self.root)
         marker = self.root / 'knowledge-storage.json'
         manifest = json.loads(marker.read_text(encoding='utf-8')) if marker.is_file() else {}
-        self.collection = manifest.get('collection') or 'researchclaw_knowledge_' + hashlib.sha256(str(self.root).encode()).hexdigest()[:16]
+        from .workspace import read_identity
+        portable = read_identity(self.root)
+        self.collection = manifest.get('collection') or (portable['knowledge_collection'] if portable else 'researchclaw_knowledge_' + hashlib.sha256(str(self.root).encode()).hexdigest()[:16])
+        if portable and manifest.get('collection') and portable['knowledge_collection'] != manifest['collection']:
+            raise ValueError('Portable workspace and knowledge binding disagree')
         self.project_id = self.collection
         self.database = PostgresDatabase(self.root, identity=self.collection)
         self.path = self.root / 'runtime-binding.json'

@@ -1,0 +1,2 @@
+# Pinned JSON weights must have identical bytes on Windows/Linux checkouts.
+src/researchclaw/experiments/assets/*.json text eol=lf

@@ -1,58 +1,54 @@
-# 本文件只控制 Git 跟踪，不删除本地文件，也不代替数据备份。
+# ResearchClaw v0.8：只控制 Git 跟踪；忽略不等于可删除，也不代替备份。
+# 已跟踪文件不受忽略规则影响。保留常规防泄漏/缓存规则，移除废弃阶段路径。
 
-# 密钥、私密配置与凭据；仅保留可公开的配置模板
+# 凭据与私密配置；公开模板例外
 .env*
-.gpu.env
 !.env.example
-!.env.web.example
-!.env.gpu.example
-!.env.cpu.example
 *.pem
 *.key
-.env.harness
-!.env.harness.example
 credentials*.json
+/config/gpu/known_hosts
 
-# 开发记录保存在内部目录；同名目录、大小写变体及副本继续排除
-*[Dd][Ee][Vv][Ee][Ll][Oo][Pp][Mm][Ee][Nn][Tt]*
+# 本机科研资产、运行状态与历史证据：不上传、不按缓存整体清理
+/.cpu-runtime/
+/local-data/
+/public_runtime/
+/web_workspace/
+/workspace*/
+/knowledge_base/
+/papers/
+/datasets/
+/models/
+/backups/
+/self-revise/
+/self-revisev0.5/
+/self-revisev0.6/
+/self-revisev0.7/
+/self-revisev0.8/
+/tools/
 
-# 私有开发资料：阶段过程、完整诊断、历史文档副本与本机环境记录
+# 公开当前说明及真实截图；其他文档与简历留在本机
+# 使用 docs/* 而非 docs/，使子文件例外规则实际生效。
+/docs/*
+!/docs/V08_SYSTEM.md
+!/docs/images/
+/docs/images/*
+!/docs/images/*.png
 /docs/private/
-/TODO0.3.md
-/docs/V03_*.md
-/installation/install_*.md
-/installation/environment_v03.json
+/*.md
+!/README.md
+!/RUNNING.md
+/jianli.*
+/resume.cls
 
-# 合并前的私有说明与历史 README 副本继续排除
-/[Rr][Ee][Aa][Dd][Mm][Ee]_[Pp][Rr][Ii][Vv][Aa][Tt][Ee]*
-/readme_orgin.md
-/readme_origin.md
-
-# 原始评测记录和协议归档到内部目录；兼容输出路径也不公开
-/evaluation/results/
-/evaluation/protocols/
-/.evals/
-/logs/
-
-# 演示专用文件和目录：说明、脚本、素材、回放与输出
-# 按名称忽略演示内容；不笼统忽略 PNG / SVG，以保留 README 配图。
-*demo*
-*Demo*
-*DEMO*
+# 开发/演示与会话隐私；不笼统忽略 JSON、PDF、PNG
+*[Dd][Ee][Vv][Ee][Ll][Oo][Pp][Mm][Ee][Nn][Tt]*
+*[Dd][Ee][Mm][Oo]*
 *演示*
 *录屏*
-
-/recordings/
-/screenshots/
-/videos/
-/replays/
-/demo_assets/
-/demo_outputs/
 /scripts/record_*.py
 /scripts/verify_research_conversation.py
 /scripts/verify_web_conversation.py
-/research_conversation*/
-/web_conversation*/
 conversation_report.json
 visible_dialogue.json
 *.webm
@@ -62,32 +58,7 @@ visible_dialogue.json
 *.mkv
 *.m4v
 
-# 本地科研资产、知识库及历史工作区：保留本地，不上传 Git
-/papers/
-/datasets/
-/data/
-/knowledge/
-/knowledge_base/
-/knowledge_bases/
-/corpora/
-/indexes/
-/embeddings/
-/vector_store/
-/workspace*/
-/.maintenance/
-/backups/
-
-# Web 持久状态、上传与容器运行数据；不忽略 Docker 配置文件
-/web_workspace/
-/public_runtime/
-/resume_audit/
-/.cpu-runtime/
-/uploads/
-/docker-data/
-/postgres-data/
-/redis-data/
-
-# Python 虚拟环境、构建产物与测试缓存
+# Python 虚拟环境、构建与测试缓存（可再生）
 .venv/
 .venv-*/
 venv/
@@ -98,7 +69,6 @@ __pycache__/
 .pytest_*/
 .test_tmp/
 .test_runs/
-/.rt*/
 .hypothesis/
 .nox/
 .ipynb_checkpoints/
@@ -112,7 +82,7 @@ coverage.xml
 build/
 dist/
 
-# 前端依赖和工具缓存
+# 前端依赖与工具缓存
 node_modules/
 .npm/
 .vite/
@@ -120,16 +90,8 @@ node_modules/
 playwright-report/
 test-results/
 
-# 运行产物、临时文件、日志及下载的模型权重
-/artifacts/
-/runs/
-/results/
-/outputs/
+# 工具缓存、日志、临时文件、数据库与训练权重
 /cache/
-/models/
-/checkpoints/
-/.smoke/
-/.live-smoke/
 *.log
 *.tmp
 *.temp
@@ -151,75 +113,9 @@ test-results/
 *.safetensors
 *.onnx
 
-# 编辑器与操作系统文件
+# 编辑器与操作系统
 .idea/
 .vscode/
 .DS_Store
 Thumbs.db
 Desktop.ini
-
-# 当前评审文档允许上传；运行文档已改名为 RUNNING.md
-!/README.md
-/README_myself.md
-!/RUNNING.md
-!/docs/PERFORMANCE.md
-
-# 对外仓库只发布根 README；内部设计、版本证据与简历保留在本机
-/*.md
-!/README.md
-/deploy/*.md
-/jianli.*
-/self-revisev0.6/
-/tools/
-
-# 正式源码、测试、Skills、配置模板、Dockerfile / Compose 文件，
-# 作为公开产品实现保留；原始实验资料集中在 internal_experiments。
-# 不使用笼统的 *.json / *.pdf / *.md / *.png / *.svg 忽略规则。
-# Internal research records, execution artifacts and development history.
-/internal_experiments/
-
-/resume.cls
-/jianli.tex
-/self-revisev0.5/
-/self-revise-v0.5/
-/self-revise/
-/self-revisev0/
-
-# Isolated Web revision checks; preserve artifacts locally, never publish sessions/PDFs.
-/.w27*/
-/.live27*/
-/.browser27/
-/.reuse27/
-/.web_check*/
-/.web_live*/
-
-
-# Curated reports and executable tests remain reviewable. Private/raw evidence
-# stays local: it can contain papers, user conversations and provider payloads.
-/self-revise/backend-revise/*-evidence/
-/self-revise/backend-revise/history/
-/self-revise/backend-revise/internal_experiments/
-/self-revise/backend-revise/local-runtime/
-/self-revise/backend-revise/.t/
-/self-revise/backend-revise/.u/
-/self-revise/backend-revise/.v/
-/self-revise/backend-revise/.w/
-/self-revise/backend-revise/cleanup-history/
-/self-revise/backend-revise/cleanup-v20261110/
-/self-revise/backend-revise/preserved-specs/
-/self-revise/backend-revise/question-analysis-v20261110/
-/self-revise/frontend-revise/evidence/
-/self-revise/frontend-revise/local-runtime/
-
-# GPU connection diagnostics may contain private instance paths.
-/self-revisev0.5/artifacts/
-/self-revisev0.5/workspace/
-/self-revisev0.5/test-runs/
-/self-revisev0.5/model-cache/
-/self-revisev0.5/benchmarks/
-/self-revisev0.5/cache/
-/self-revisev0.5/jobs/
-/self-revisev0.5/local-runtime/
-/self-revisev0.5/baseline/*.local.json
-/self-revisev0.5/baseline/**/*.local.json
-/.h-test-*/

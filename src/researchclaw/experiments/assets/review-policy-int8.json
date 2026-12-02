@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "stage": "sft_dpo",
+  "features": ["candidate", "baseline", "executed", "correctness", "fairness", "mechanism", "comparison", "tradeoff", "confirmation", "log_ratio", "literature_gap", "coverage"],
+  "actions": ["repair_execution", "retrieve_first", "iterate", "stop_scoped"],
+  "bias": [8.732789039611816, -2.756075859069824, -2.0868875980377197, -1.4322621822357178],
+  "training_data_sha256": "c1f844bc664695132c21feeb5ca6f53a02e0fa71584d80eba447b9529dd82c35",
+  "training_scope": "structured action head, not generative LLM",
+  "quantization": "int8_per_row",
+  "scales": [0.06931587279312254, 0.050976922192911465, 0.05735538888165331, 0.050963889895461675],
+  "weight_int8": [[-19,-40,-43,-27,-39,-43,42,127,-96,23,-102,-66],[-10,-4,-1,-11,-3,-5,-36,32,-92,8,127,22],[22,18,22,18,19,18,8,-90,-123,27,-127,34],[-6,-7,-1,-8,-2,-2,-26,18,127,-28,-97,-3]],
+  "source_sha256": "34fde84d64f0292c895d90ed28fa75afb2151af263d31a17acebb6c81e88fa67"
+}

@@ -213,6 +213,9 @@ class ResearchStore:
         if candidate.is_file() and candidate.suffix in {'.db', '.sqlite', '.sqlite3'}:
             raise RuntimeError('Historical SQLite is read-only; explicitly import into a new PostgreSQL workspace')
         self.root = candidate.parent if candidate.suffix in {'.db', '.sqlite', '.sqlite3'} else candidate
+        if not self.root.exists():
+            from .workspace import initialize
+            initialize(self.root)
         self.root.mkdir(parents=True, exist_ok=True)
         self.path = self.root / 'runtime-binding.json'
         self.database = PostgresDatabase(self.root)

@@ -1,0 +1,24 @@
+{
+  "agent": "opencode",
+  "executable": ".cpu-runtime/opencode-v07/node_modules/.bin/opencode.cmd",
+  "tested_version": "2.4.2",
+  "model_env": "RESEARCHCLAW_MODEL_NAME",
+  "base_url_env": "RESEARCHCLAW_MODEL_BASE_URL",
+  "api_key_env": "RESEARCHCLAW_MODEL_API_KEY",
+  "dotenv_path": ".env",
+  "token_cap": null,
+  "budget_cny": null,
+  "timeout_seconds": 900,
+  "max_repair_rounds": 1,
+  "deployment": {
+    "os": "",
+    "hardware": "",
+    "data_root": "",
+    "network": ""
+  },
+  "experiment": {
+    "dataset_source": "",
+    "baseline_source": "",
+    "license": ""
+  }
+}

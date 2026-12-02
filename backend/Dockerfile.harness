@@ -4,9 +4,10 @@ WORKDIR /app
 COPY pyproject.toml README.md LICENSE ./
 COPY src/ src/
 COPY backend/src/ backend/src/
+COPY runtime-assets/ runtime-assets/
 RUN pip install --no-cache-dir '.[web,agent,durable,pdf]'
 COPY config/ config/
 COPY skills/ skills/
-COPY self-revise/backend-revise/internal_experiments/assets/tokenizers/ /opt/tokenizers/
+COPY runtime-assets/tokenizers/ /opt/tokenizers/
 EXPOSE 8000
 CMD ["uvicorn","researchclaw_api.main:create_app","--factory","--host","0.0.0.0","--port","8000","--workers","2"]

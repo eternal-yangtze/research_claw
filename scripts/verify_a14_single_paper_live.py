@@ -11,7 +11,7 @@ ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'self-revisev0.6/artifacts/a14-public-readiness-r1/single-paper.json'
 
 def main():
-    invite=dotenv_values(ROOT/'.env.web').get('RESEARCHCLAW_WEB_PASSWORD')
+    invite=dotenv_values(ROOT/'config/runtime/.env.web').get('RESEARCHCLAW_WEB_PASSWORD')
     opener=client();user=f'a14_single_{int(time.time())}';password='A14Single!2026'
     assert call(opener,'/auth/register','POST',{'user_id':user,'password':password,'invite_code':invite})[0]==201
     assert call(opener,'/auth/login','POST',{'user_id':user,'password':password})[0]==200

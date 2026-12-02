@@ -1,4 +1,4 @@
-"""Local invited accounts. Passwords are salted; legacy shared login is opt-in."""
+"""Local password accounts; existing historical identities remain protected."""
 import hashlib
 import secrets
 from datetime import datetime, timezone
@@ -29,7 +29,7 @@ class UserIdentity(BaseModel):
 
 class Registration(UserIdentity):
     password: str = Field(min_length=10, max_length=256)
-    invite_code: str = Field(max_length=256)
+    invite_code: str = Field(default='', max_length=256)
 
 
 class UserPolicy(BaseModel):
@@ -41,6 +41,11 @@ class UserPolicy(BaseModel):
 
 class AlertDecision(BaseModel):
     approve: bool
+
+
+class PasswordChange(BaseModel):
+    current_password: str = Field(max_length=256)
+    new_password: str = Field(min_length=10,max_length=256)
 
 
 class Accounts:
@@ -75,8 +80,6 @@ class Accounts:
         return hashlib.pbkdf2_hmac('sha256', password.encode(), bytes.fromhex(salt), 260000).hex()
 
     def register(self, body, invite):
-        if not secrets.compare_digest(body.invite_code.encode(), invite.encode()):
-            raise HTTPException(403, '邀请码不正确；使用本机 .env.web 中的访问密码作为邀请码')
         salt = secrets.token_hex(24)
         with self.store.connect() as db:
             # An existing historical ID must not be silently claimed by registration.
@@ -92,9 +95,19 @@ class Accounts:
             row = db.execute('SELECT * FROM web_accounts WHERE user_id=?', (identity,)).fetchone()
         return None if not row else secrets.compare_digest(self.derive(password, row['salt']), row['password_hash'])
 
+    def change_password(self, identity, current, replacement):
+        with self.store.connect() as db:
+            row=db.execute('SELECT * FROM web_accounts WHERE user_id=? FOR UPDATE',(identity,)).fetchone()
+            if not row or not secrets.compare_digest(self.derive(current,row['salt']),row['password_hash']):
+                raise HTTPException(403,'当前密码不正确')
+            salt=secrets.token_hex(24)
+            db.execute('UPDATE web_accounts SET salt=?,password_hash=? WHERE user_id=?',
+                       (salt,self.derive(replacement,salt),identity))
+
     def bootstrap_admin(self, configured_user=None):
         """Keep existing identities intact while assigning exactly the initial local owner."""
         with self.store.connect() as db:
+            db.execute('SELECT pg_advisory_xact_lock(hashtext(?))',('rc-initial-admin',))
             if configured_user:
                 db.execute('''UPDATE web_accounts SET role='admin',daily_request_limit=?,
                     bucket_capacity=?,refill_per_minute=?,bucket_tokens=? WHERE user_id=?''',

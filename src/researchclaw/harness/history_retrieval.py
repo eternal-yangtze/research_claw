@@ -78,12 +78,15 @@ def retrieve_history(records, query, limit=20, excerpt_chars=900):
             ranked.append((score,i,candidate))
     ranked.sort(key=lambda x:(-x[0],-x[1]))
     selected=[]
-    seen=set()
+    seen=set();per_source=Counter()
     for score,_,candidate in ranked:
         signature=(candidate['role'],candidate['content'])
         if signature in seen:
             continue
+        if per_source[candidate['source_message']]>=3:
+            continue  # A single long answer must not consume all recalled history.
         seen.add(signature)
+        per_source[candidate['source_message']]+=1
         selected.append({**candidate,'relevance':round(score,5),'kind':'historical-statement'})
         if len(selected)>=limit:
             break

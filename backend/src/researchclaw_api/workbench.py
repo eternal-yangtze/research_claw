@@ -18,6 +18,15 @@ from researchclaw.application.workflow import ResearchClawApp
 from researchclaw.core.config import PROJECT_ROOT, resolve_source_path
 
 
+def source_paper_ids(db, path, content_hash=None):
+    """Match persisted original paths through the same aliases used by readers."""
+    target = Path(path).resolve()
+    query = 'SELECT paper_id,file_path FROM papers'
+    rows = db.execute(query + ' WHERE content_hash=?', (content_hash,)) if content_hash else db.execute(query)
+    return [row['paper_id'] for row in rows if row['file_path']
+            and Path(resolve_source_path(row['file_path'])).resolve() == target]
+
+
 def classify_domain(text):
     """Transparent provisional labels; users can override them explicitly."""
     text=text.casefold()
@@ -321,8 +330,8 @@ def install_workbench(api, project, user, pool):
                                 state.update(stage='解析与切片',document=key); persist()
                                 digest=hashlib.sha256(path.read_bytes()).hexdigest()
                                 with research.store.connect() as db:
-                                    row=db.execute('SELECT paper_id FROM papers WHERE file_path=? AND content_hash=?',(str(path),digest)).fetchone()
-                                if not row or not research.store.paper_chunks(row[0]):
+                                    matches=source_paper_ids(db,path,digest)
+                                if not matches or not research.store.paper_chunks(matches[0]):
                                     with research.store.connect() as db:
                                         existing_ids={r[0] for r in db.execute('SELECT paper_id FROM papers')}
                                     result = research.ingestor.ingest_file(path)
@@ -339,7 +348,7 @@ def install_workbench(api, project, user, pool):
                             with research.store.connect() as db:
                                 ids=list(owned_papers) if body.action=='clear' else list(body.paper_ids)
                                 if body.action=='delete-file':
-                                    ids=[r[0] for r in db.execute('SELECT paper_id FROM papers WHERE file_path=?',(str(selected),)) if r[0] in owned_papers] if body.cascade else []
+                                    ids=[pid for pid in source_paper_ids(db,selected) if pid in owned_papers] if body.cascade else []
                                 chunk_ids=[r[0] for pid in ids for r in db.execute('SELECT chunk_id FROM chunks WHERE paper_id=?',(pid,))]
                                 state.update(stage='删除所选论文的向量（无需加载模型）'); persist()
                                 backend=research.retriever.vector_backend
@@ -405,9 +414,9 @@ def install_workbench(api, project, user, pool):
                     for p in files(root).values():
                         digest = hashlib.sha256(p.read_bytes()).hexdigest()
                         with research.store.connect() as db:
-                            row = db.execute('SELECT paper_id FROM papers WHERE file_path=? AND content_hash=?', (str(p), digest)).fetchone()
-                        if row and research.store.paper_chunks(row[0]):
-                            results.append({'paper_id': row[0], 'status': 'unchanged', 'path': str(p)})
+                            matches = source_paper_ids(db,p,digest)
+                        if matches and research.store.paper_chunks(matches[0]):
+                            results.append({'paper_id': matches[0], 'status': 'unchanged', 'path': str(p)})
                         else:
                             with research.store.connect() as db:
                                 previous={r[0] for r in db.execute('SELECT paper_id FROM papers')}
@@ -492,7 +501,7 @@ def install_workbench(api, project, user, pool):
                 raise HTTPException(422,'Select a current-project PDF and its parser JSON artifact')
             args += ['--pdf',str(pdf),'--docling-json',str(parser_json)]
         if body.action == 'recheck-example':
-            example = PROJECT_ROOT / 'self-revise/backend-revise/internal_experiments/runs/v03_p8/20261023_a/implementation_continued/coding/study_coding_a99bc09cbc6909af5978_continued'
+            example = root / 'examples/coding'
             if not (example / 'inputs/coding_plan.json').is_file():
                 raise HTTPException(422,'Local example unavailable; generate source from an accepted study first')
             args = ['coding-recheck','--plan',str(example / 'inputs/coding_plan.json'),'--project',str(example / 'project')]

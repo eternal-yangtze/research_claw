@@ -17,9 +17,8 @@ def locate_quote(path, *, page, quote, output_dir=None):
                  'geometry':'exact_text_search' if boxes else 'page_fallback_no_verified_bbox'}
         if output_dir:
             out=Path(output_dir).resolve()
-            root=Path(__file__).resolve().parents[3]/'self-revisev0.5'
-            if not out.is_relative_to(root.resolve()):
-                raise ValueError('0.5 crops must stay inside self-revisev0.5')
+            from researchclaw.core.paths import require_release_path
+            require_release_path(out)
             out.mkdir(parents=True,exist_ok=True)
             clip=boxes[0] if len(boxes)==1 else source.rect
             image=out/f'{digest[:16]}-p{page}-{hashlib.sha256(quote.encode()).hexdigest()[:8]}.png'

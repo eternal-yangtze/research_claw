@@ -1,0 +1,20 @@
+{
+  "scope": "Required feature parity inventory; source presence is not runtime acceptance",
+  "features": [
+    {"id":"paper_acquisition","source":"src/researchclaw/_compat/literature.py","tests":"tests/papers/test_literature.py","assets":"Public connectors need network; imports keep provenance"},
+    {"id":"pdf_knowledge_build","source":"src/researchclaw/papers/ingestion.py","tests":"tests/papers/test_pdf_ingestion.py","assets":"PyMuPDF and local CPU retrieval models mandatory; OCR/Docling optional dependency still must be provisioned before scanned input"},
+    {"id":"published_dense_bm25_rrf","source":"src/researchclaw/knowledge/rag_retrieval.py","tests":"tests/knowledge/test_rag_pipeline.py","assets":"PostgreSQL, Qdrant, same pinned embedding space and imported corpus"},
+    {"id":"cpu_rerank","source":"src/researchclaw/knowledge/cpu_models.py","tests":"tests/knowledge/test_cpu_model_boundaries.py","assets":"Pinned BGE/MiniLM; actual installation probe required"},
+    {"id":"query_planning","source":"src/researchclaw/knowledge/query_planning.py","tests":"tests/knowledge/test_query_planning.py","assets":"Do not promote experimental local planner that failed historical quality gates"},
+    {"id":"evidence_selection","source":"src/researchclaw/knowledge/evidence_selection.py","tests":"tests/knowledge/test_evidence_selection.py","assets":"Retain explicit routes and evidence validation"},
+    {"id":"local_gguf_generation","source":"src/researchclaw/inference/server.py","tests":"tests/inference/test_server.py","assets":"Existing Qwen GGUF and llama.cpp binaries are not yet provisioned by desktop setup; release parity gate remains open"},
+    {"id":"model_governance","source":"src/researchclaw/inference/governance.py","tests":"tests/inference/test_governance.py","assets":"Preserve circuit breaker, concurrency, queue and cancellation"},
+    {"id":"trained_relevance","source":"src/researchclaw/knowledge/trained_relevance.py","tests":"tests/knowledge/test_trained_relevance.py","assets":"Trained adapters need explicit hashed migration; not silently replaced by base model"},
+    {"id":"release_channels_rollback","source":"src/researchclaw/knowledge/rag_release.py","tests":"tests/core/test_release_code_pin.py","assets":"19 historical manifests have code fingerprint mismatches; retain immutable originals and revalidate/reseal new versions"},
+    {"id":"versioned_memory_and_tasks","source":"backend/src/researchclaw_api/research_context.py","tests":"tests/api/test_conversation_memory.py","assets":"Native database restore and workspace UUID/path aliases required for existing data"},
+    {"id":"skills_mcp","source":"src/researchclaw/harness/skills/runtime.py","tests":"tests/harness/test_skills.py","assets":"Keep tool schemas and external permission boundaries"},
+    {"id":"real_experiment_recovery","source":"src/researchclaw/experiments/cpu_pipeline.py","tests":"tests/api/test_research_execution.py","assets":"Bundled OpenCode and host-owned sandbox runner; no Docker control socket in app containers"}
+  ],
+  "unconditional_full_migration_confirmed": false,
+  "blocking_rule": "Do not declare no-loss full parity from passing unit tests or copying source alone"
+}

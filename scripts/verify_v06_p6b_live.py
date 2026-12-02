@@ -34,7 +34,7 @@ def login(opener):
     if status!=200:raise RuntimeError(f'login failed: {status} {value}')
 def main():
     from dotenv import load_dotenv
-    OUT.mkdir(parents=True,exist_ok=True); load_dotenv(ROOT/'.env.web',override=False); load_dotenv(ROOT/'.env',override=False)
+    OUT.mkdir(parents=True,exist_ok=True); load_dotenv(ROOT/'config/runtime/.env.web',override=False); load_dotenv(ROOT/'.env',override=False)
     process=log=None
     try:
         process,log,health1=start(); opener=client(); login(opener)

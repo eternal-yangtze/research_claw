@@ -63,11 +63,11 @@ def read_response(response, maximum=64*1024*1024):
 def connect_gpu(config_path=None):
     import paramiko
     from dotenv import dotenv_values
-    config = dotenv_values(config_path or ROOT / '.env.gpu.local', interpolate=False)
+    config = dotenv_values(config_path or ROOT / 'config/gpu/.env.current.local', interpolate=False)
     setting = lambda key, default='': os.environ.get(key, config.get(key) or default)
     client = paramiko.SSHClient()
     client.load_system_host_keys()
-    pinned = ROOT / '.env.gpu.known_hosts'
+    pinned = ROOT / 'config/gpu/known_hosts'
     if pinned.exists(): client.load_host_keys(str(pinned))
     client.set_missing_host_key_policy(paramiko.RejectPolicy())
     try:
@@ -104,7 +104,15 @@ class GPUClient:
                     if self._ssh: self._ssh.close()
                     self._ssh = connect_gpu(self.config_path)
                 with self._ssh.open_sftp() as sftp:
-                    root = sftp.normalize('.') + '/ResearchClaw/self-revisev0.5/workspace/gpu-online'
+                    root = os.environ.get('RESEARCHCLAW_GPU_STATE_DIR')
+                    if not root:
+                        root = sftp.normalize('.') + '/ResearchClaw/runtime-data/rag/workspace/gpu-online'
+                        try:
+                            sftp.stat(root + '/token')
+                        except FileNotFoundError:
+                            # Read-only compatibility for an already running old GPU
+                            # service. New installations never write into the archive.
+                            root = sftp.normalize('.') + '/ResearchClaw/self-revisev0.5/workspace/gpu-online'
                     with sftp.open(root+'/token', 'r') as handle:
                         token = handle.read(256).decode('ascii').strip()
                 channel = self._ssh.get_transport().open_channel('direct-tcpip', ('127.0.0.1', self.port), ('127.0.0.1', 0), timeout=15)

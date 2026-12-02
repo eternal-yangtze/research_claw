@@ -7,4 +7,4 @@ from pathlib import Path as _Path
 # importing every subsystem or loading torch when starting a simple CLI command.
 __path__.append(str(_Path(__file__).resolve().parent / "_compat"))
 
-__version__ = "0.2.0"
+__version__ = "0.8.0"

@@ -53,7 +53,7 @@ def main():
             assert all(n.startswith('ResearchClaw/') and '..' not in Path(n).parts for n in names)
             assert not any(n.endswith('/gpu-online/token') or '/.env' in n for n in names)
         assert smoke['passed'] and active['status'] == 'ready' and active['pid'] == smoke['health']['pid']
-        config = dotenv_values(ROOT / '.env.gpu.local', interpolate=False)
+        config = dotenv_values(ROOT / 'config/gpu/.env.current.local', interpolate=False)
         assert config['GPU_SSH_PORT'] == '14960'
         result = {'status': 'complete', 'active_host': config['GPU_SSH_HOST'], 'active_port': 14960,
             'full_runtime_bytes': backup['bytes'], 'full_runtime_sha256': backup['sha256'],
@@ -74,7 +74,7 @@ def main():
     if args.action == 'smoke':
         from researchclaw.knowledge.gpu_client import GPUClient, RemoteEmbedding, RemoteReranker, BGE_REVISION
         from researchclaw.knowledge.embedding_contract import validate_vectors
-        gpu = GPUClient(config_path=ROOT / '.env.gpu.next.local')
+        gpu = GPUClient(config_path=ROOT / 'config/gpu/.env.next.local')
         try:
             health = gpu.request('health')
             assert health['status'] == 'ready' and health['device'] == 'cuda:0'
@@ -97,14 +97,14 @@ def main():
         return
     if args.action == 'switch':
         import shutil
-        old = ROOT / '.env.gpu.previous.local'
+        old = ROOT / 'config/gpu/.env.previous.local'
         if not old.exists():
-            shutil.copy2(ROOT / '.env.gpu.local', old)
-        shutil.copy2(ROOT / '.env.gpu.next.local', ROOT / '.env.gpu.local')
+            shutil.copy2(ROOT / 'config/gpu/.env.current.local', old)
+        shutil.copy2(ROOT / 'config/gpu/.env.next.local', ROOT / 'config/gpu/.env.current.local')
         print('Active GPU connection switched; previous private configuration retained.')
         return
-    config = ROOT / ('.env.gpu.next.local' if args.action in {'restore', 'progress', 'verify', 'start-new', 'cloud-copy', 'cleanup'} else
-                     '.env.gpu.previous.local' if args.action == 'stop-old' else '.env.gpu.local')
+    config = ROOT / ('config/gpu/.env.next.local' if args.action in {'restore', 'progress', 'verify', 'start-new', 'cloud-copy', 'cleanup'} else
+                     'config/gpu/.env.previous.local' if args.action == 'stop-old' else 'config/gpu/.env.current.local')
     client = connect_gpu(config)
     try:
         if args.action == 'cleanup':
@@ -125,8 +125,8 @@ print(json.dumps({'removed_failed_shared_archive':True,'valid_archives_retained'
                 partial.unlink()
         elif args.action == 'cloud-copy':
             from dotenv import dotenv_values
-            credentials = dotenv_values(ROOT / '.env.gpu.local', interpolate=False)
-            source = connect_gpu(ROOT / '.env.gpu.local')
+            credentials = dotenv_values(ROOT / 'config/gpu/.env.current.local', interpolate=False)
+            source = connect_gpu(ROOT / 'config/gpu/.env.current.local')
             try:
                 key = source.get_transport().get_remote_server_key()
                 payload = {'host': credentials['GPU_SSH_HOST'], 'port': int(credentials['GPU_SSH_PORT']),
@@ -168,7 +168,7 @@ print(json.dumps({'copied':True,'archive':str(dest),'manifest':manifest}))
         elif args.action == 'progress':
             result = {'shared_archive': 'not trusted: prior NFS close I/O error'}
             result['new_archive'] = execute(client, "import json;from pathlib import Path;p=Path.home()/'runtime-migration-20261115.tar.gz';print(json.dumps({'bytes':p.stat().st_size if p.exists() else 0}))")
-            old = connect_gpu(ROOT / '.env.gpu.local')
+            old = connect_gpu(ROOT / 'config/gpu/.env.current.local')
             try:
                 result['old_local_disk'] = execute(old, r'''
 import json
@@ -191,7 +191,7 @@ print(p.stdout)
 ''')
         elif args.action == 'inspect':
             old = execute(client, INSPECT)
-            other = connect_gpu(ROOT / '.env.gpu.next.local')
+            other = connect_gpu(ROOT / 'config/gpu/.env.next.local')
             try:
                 new = execute(other, INSPECT)
             finally:

@@ -47,6 +47,7 @@ services:
       RESEARCHCLAW_QDRANT_URL: http://qdrant:6333
       RESEARCHCLAW_REDIS_URL: redis://redis:6379/0
       RESEARCHCLAW_WEB_WORKSPACE: /data/web
+      RESEARCHCLAW_DATA_ROOT: /data/runtime
       RESEARCHCLAW_SECURE_COOKIE: "1"
       RESEARCHCLAW_FRONTEND_ORIGINS: https://${RESEARCHCLAW_DOMAIN}
       RESEARCHCLAW_KNOWLEDGE_BACKEND: qdrant
@@ -57,6 +58,7 @@ services:
       HF_HOME: /models/huggingface
     volumes:
       - web_state:/data/web
+      - runtime_data:/data/runtime
       - model_cache:/models
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/ready',timeout=5)"]
@@ -102,6 +104,7 @@ volumes:
   caddy_data:
   caddy_config:
   web_state:
+  runtime_data:
   model_cache:
   postgres_data:
   qdrant_data:

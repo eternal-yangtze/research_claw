@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "researchclaw"
-version = "0.2.0"
+version = "0.8.0"
 description = "Auditable research agent for idea understanding and literature acquisition"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -13,7 +13,7 @@ dependencies = ["certifi>=2024.2.2", "PyYAML>=6.0"]
 
 [project.optional-dependencies]
 gpu-remote = ["paramiko==5.1.0", "python-dotenv>=1,<2"]
-web = ["fastapi>=0.115,<1", "uvicorn>=0.30,<1", "PyJWT>=2.9,<3", "httpx>=0.27,<1", "python-dotenv>=1,<2", "tiktoken>=0.8,<1"]
+web = ["fastapi>=0.115,<1", "uvicorn>=0.30,<1", "PyJWT>=2.9,<3", "httpx>=0.27,<1", "python-dotenv>=1,<2", "tiktoken>=0.8,<1", "psutil>=6,<8"]
 durable = ["redis==5.2.1", "psycopg[binary]>=3.2,<4"]
 pdf = ["PyMuPDF>=1.24"]
 docling = ["docling>=2.70"]
@@ -23,6 +23,8 @@ datasets = ["torch>=2.2", "torchvision>=0.17", "Pillow>=10", "numpy>=1.26", "sci
 dev = ["pytest>=8"]
 structure-eval = ["rank-bm25==0.2.2"]
 coding = ["timm==1.0.27", "pytest>=8"]
+research-review = ["pydantic>=2.9,<3", "python-dotenv>=1,<2"]
+review-training = ["pydantic>=2.9,<3", "torch>=2.2", "transformers>=4.45,<6"]
 agent = [
     "langgraph==1.2.16",
     "langgraph-checkpoint-postgres>=2.0,<4",
@@ -53,9 +55,12 @@ researchclaw = "researchclaw.application.cli:main"
 where = ["src", "backend/src"]
 
 [tool.setuptools.package-data]
-researchclaw = ["coding/templates/vit_peft/*", "coding/templates/vit_peft/tests/*", "vendor/taleclaw/LICENSE"]
+researchclaw = ["coding/templates/vit_peft/*", "coding/templates/vit_peft/tests/*", "vendor/taleclaw/LICENSE", "experiments/assets/*.json"]
+
+[tool.setuptools.data-files]
+"share/researchclaw/tokenizers" = ["runtime-assets/tokenizers/*"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src", "backend/src"]
-testpaths = ["self-revise/backend-revise/tests"]
+testpaths = ["tests"]
 addopts = "--import-mode=importlib -p no:cacheprovider"
